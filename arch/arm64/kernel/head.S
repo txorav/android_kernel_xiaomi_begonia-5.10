@@ -123,9 +123,9 @@ SYM_CODE_START(primary_entry)
 	movz	w14, #0x4520
 	movk	w14, #0x544e, lsl #16
 	movz	w15, #0x5952
-	movk	w15, #0x4f20, lsl #16
-	mov	w16, #0x0a4b
-	movz	w17, #0x5145
+	movk	w15, #0x3833, lsl #16
+	mov	w16, #0x000a
+	movz	w17, #0x5147
 	mrs	x5, CurrentEL
 	adr	x6, primary_entry
 1:	str	w11, [x9]

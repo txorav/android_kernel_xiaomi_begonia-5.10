@@ -1393,6 +1393,11 @@ static int __init clk_disable_unused(void)
 	struct clk_core *core;
 	int ret;
 
+	if (of_machine_is_compatible("mediatek,MT6785")) {
+		pr_notice("begonia stage38: preserving bootloader clocks\n");
+		return 0;
+	}
+
 	if (clk_ignore_unused) {
 		pr_warn("clk: Not disabling unused clocks\n");
 		return 0;

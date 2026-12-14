@@ -44,3 +44,10 @@ config PHY_MTK_HDMI
 	select GENERIC_PHY
 	help
 	  Support HDMI PHY for Mediatek SoCs.
+
+config PHY_MTK_MT6785_USB
+	bool "MT6785 vendor USB PHY"
+	depends on ARCH_MEDIATEK && ARM64
+	select GENERIC_PHY
+	help
+	  Enable the MT6785 USB3 PHY using its vendor-specific initialization.

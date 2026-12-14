@@ -416,15 +416,29 @@ static int dbg_drv_cb(struct device_driver *drv, void *data)
 }
 
 static const char *const dbg_rm[] = {
-	"clocks", "clock-names", "freq-table-hz", "vcc-supply",
+	"vcc-supply",
 	"vcc-fixed-regulator", "vcc-voltage", "vcc-voltage-plus",
 };
 
 static int __init dbg_dt_fixup(void)
 {
-	struct device_node *np = of_find_compatible_node(NULL, NULL, "mediatek,ufshci");
+	struct device_node *np;
+	struct property *extcon;
+	const char *mode;
 	unsigned int i;
+	int clock_count;
 
+	/* Peripheral-only MTU3 does not consume the vendor role-switch extcon. */
+	np = of_find_compatible_node(NULL, NULL, "mediatek,mt6785-mtu3");
+	if (np) {
+		extcon = of_find_property(np, "extcon", NULL);
+		if (extcon && !of_property_read_string(np, "dr_mode", &mode) &&
+		    !strcmp(mode, "peripheral") && !of_remove_property(np, extcon))
+			pr_info("begonia stage39: removed unused peripheral MTU3 extcon\n");
+		of_node_put(np);
+	}
+
+	np = of_find_compatible_node(NULL, NULL, "mediatek,ufshci");
 	if (!np)
 		return 0;
 	for (i = 0; i < ARRAY_SIZE(dbg_rm); i++) {
@@ -433,8 +447,9 @@ static int __init dbg_dt_fixup(void)
 		if (p)
 			of_remove_property(np, p);
 	}
+	clock_count = of_property_count_strings(np, "clock-names");
 	of_node_put(np);
-	pr_info("DBGFIX ufshci properties removed\n");
+	pr_info("begonia stage39: UFS supply workaround applied, %d clock names\n", clock_count);
 	return 0;
 }
 core_initcall(dbg_dt_fixup);

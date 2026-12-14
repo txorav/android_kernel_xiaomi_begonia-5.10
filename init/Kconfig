@@ -1040,6 +1040,12 @@ config UCLAMP_TASK_GROUP
 
 	  If in doubt, say N.
 
+config SCHED_TUNE
+	bool "Stub schedtune cgroup controller (Android userspace compatibility)"
+	depends on CGROUPS
+	help
+	  Empty schedtune controller with boost and prefer_idle files; it does not change scheduling.
+
 config CGROUP_PIDS
 	bool "PIDs controller"
 	help

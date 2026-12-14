@@ -1,28 +1,25 @@
 # Redmi Note 8 Pro (begonia, MT6785): Linux 5.10 bring-up
 
-**Status: experimental work in progress. Not usable as a daily kernel. Boots only as far as Android's init.**
+**Status: experimental bring-up. The verified Stage39 flash stayed at the Redmi logo. Android boot remains unverified.**
 
 Base: Google `android13-5.10-lts` at 5.10.276, plus bring-up changes for the MediaTek MT6785 (Helio G90T).
 Goal: boot Android on a 5.10 kernel. This is a learning project, and help is very welcome.
 
-## What works (verified from boot logs on a real device)
+## Verified boot progress
 
-- The bootloader (LK) loads the kernel and it reaches userspace.
-- Android's first-stage init runs.
-- UFS storage works: the stock `ufs-mediatek` driver, plus a boot-time device-tree fixup that removes clock and regulator properties no driver here can provide.
-- Partitions are enumerated, `/metadata` (ext4) mounts, the system partitions mount, and second-stage init and `apexd-bootstrap` run.
+- A Stage34 trace confirms that Linux 5.10 starts, probes the UFS controller, and sees the SK hynix device. Its last recorded message is `clk: Disabling unused clocks`.
+- Recovery returned the Stage34 console after newer flashes. Progress into Android init and partition mounting on those builds remains unverified.
 
 ## What does not work, or is untested
 
-- No display, USB, touch, audio, GPU, modem, Wi-Fi or charging drivers (nothing ported yet).
-- Android does not reach the UI.
-- The newest config (filesystem security labels, binder, cgroups, seccomp, namespaces) has been built but **not tested on hardware yet**.
+- The MT6785 clock and USB PHY ports are in the tree. The Stage39 USB peripheral probe change still needs a fresh device trace.
+- Display, touch, audio, GPU, modem, Wi-Fi, and charging remain unverified.
 
 ## Known issues / help wanted
 
 1. **Device tree.** The kernel appears to use the bootloader's device tree (vendor 4.14 style, e.g. `mediatek,ufshci`), not the DTB appended to the kernel image. A runtime fixup in `arch/arm64/kernel/setup.c` works around it. A proper DT is needed.
 2. **UFS PHY and clocks** rely on the state the bootloader leaves behind. `mediatek,ufs_mphy` has no matching driver (`phy-mtk-ufs` matches `mediatek,mt8183-ufsphy`).
-3. **Vendor drivers to port from the 4.14 tree:** clocks (MT6785), pinctrl, PMIC/regulators, then display, USB, input, etc.
+3. **Vendor drivers to port from the 4.14 tree:** pinctrl, PMIC/regulators, display, input, and other board peripherals.
 4. **Debug code** is mixed into the tree (see below) and must be removed or moved behind a Kconfig option before anything is upstreamed.
 5. The test config is a tiny config plus options added one at a time. A cleaner base config (for example derived from the Android common `gki_defconfig`) is an open question.
 
@@ -31,7 +28,7 @@ Goal: boot Android on a 5.10 kernel. This is a learning project, and help is ver
 There is no UART, so progress is read through RAM that survives a warm reset. The bootloader reserves a ramoops region and passes it on the kernel command line (`ramoops.mem_address=0x4d010000`, size `0xe0000`).
 
 - `arch/arm64/kernel/head.S`: writes a marker and boot-register snapshot into that region before the MMU is on.
-- `arch/arm64/kernel/setup.c`: a tiny console keeps the last 4000 bytes of kernel log, copies them into the region on panic and every 2 s, dumps UFS device and driver state, and removes UFS clock and regulator properties at boot.
+- `arch/arm64/kernel/setup.c`: a tiny console keeps the last 4000 bytes of kernel log, copies them into the region on panic and every 2 s, and dumps UFS device and driver state. The boot-time device-tree fixup preserves the UFS clock properties, removes the unusable UFS supply properties, and removes the MTU3 extcon dependency in peripheral mode.
 - `init/main.c`, `kernel/panic.c`: progress markers and a hook into the panic path.
 - `kernel/printk/printk.c`: `/dev/kmsg` rate limit disabled (otherwise init's messages are dropped).
 - `drivers/base/dd.c`: `#define DEBUG` (very noisy).
@@ -40,13 +37,12 @@ There is no UART, so progress is read through RAM that survives a warm reset. Th
 After a crash, boot recovery (hold **Vol+**; **Vol-** is fastboot) and read `/sys/fs/pstore/console-ramoops`.
 Use only warm resets: a power-off or fastboot route loses the RAM contents.
 
-## Build (Arch Linux, Neutron Clang)
+## Build (Arch Linux, LLVM)
 
-    export PATH=/path/to/neutron-clang/bin:$PATH
-    make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 HOSTCC=clang CROSS_COMPILE=aarch64-linux-gnu- begonia_defconfig
-    make -j4 O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 HOSTCC=clang CROSS_COMPILE=aarch64-linux-gnu- Image.gz
+    make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 begonia_stage39_defconfig
+    make -j4 O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image.gz
 
-Package with AnyKernel3 (only the kernel is replaced inside your existing boot image).
+Stage39 used Clang and LLD 23.1.5 and an external Begonia DTB appended to `Image.gz`. The commands above build the kernel payload before DTB appending and packaging. Use a Begonia kernel-only installer and preserve the existing boot ramdisk.
 The boot image header must keep its original kernel address (`0x40080000`).
 
 ## Testing: at your own risk
