@@ -33,8 +33,17 @@ There is no UART, so progress is read through RAM that survives a warm reset. Th
 - `drivers/base/dd.c`: `#define DEBUG` (very noisy).
 - `drivers/scsi/ufs/ufs-mediatek.c`: also matches the vendor compatible `mediatek,ufshci`, plus debug prints.
 
-After a crash, boot recovery (hold **Vol+**; **Vol-** is fastboot) and read `/sys/fs/pstore/console-ramoops`.
-Use only warm resets: a power-off or fastboot route loses the RAM contents.
+## Checking a boot attempt
+
+The workspace's `cycle.sh` delegates to `scripts/begonia-cycle.sh`. This **flashes the supplied ZIP and reboots**. It expects OrangeFox, a Begonia boot image with a 2048-byte header page and an AnyKernel package containing `Image.gz-dtb`. It saves the existing pstore before installation and verifies the kernel payload by SHA-256 before rebooting.
+
+Leave Android running if it opens. The script checks `sys.boot_completed` and compares `/proc/version` with the packaged kernel. If stuck, warm-reset into OrangeFox with Power and Vol+. A power-off or fastboot route can lose the RAM contents.
+
+To check archived records offline without a device, run
+
+    python3 scripts/begonia-pstore.py KERNEL.zip BEFORE_DIRECTORY AFTER_DIRECTORY
+
+Use the attempt's `before` and `pstore` directories under `boot-attempt-logs`. The checker compares all console slots by content, including `console-ramoops-2`. Exit 3 means no changed console with a single matching build banner was found. A changed matching record identifies the build but cannot prove a particular attempt or a successful Android boot.
 
 ## Build (Arch Linux, LLVM)
 
