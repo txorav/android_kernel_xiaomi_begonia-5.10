@@ -320,9 +320,11 @@ static int __init dbg_dt_fixup(void)
 	np = of_find_compatible_node(NULL, NULL, "mediatek,mt6785-mtu3");
 	if (np) {
 		extcon = of_find_property(np, "extcon", NULL);
-		if (extcon && !of_property_read_string(np, "dr_mode", &mode) &&
-		    !strcmp(mode, "peripheral") && !of_remove_property(np, extcon))
-			pr_info("begonia stage39: removed unused peripheral MTU3 extcon\n");
+		if (extcon && (IS_ENABLED(CONFIG_USB_MTU3_GADGET) ||
+		    (!of_property_read_string(np, "dr_mode", &mode) &&
+		     !strcmp(mode, "peripheral"))) &&
+		    !of_remove_property(np, extcon))
+			pr_info("begonia: removed unused peripheral MTU3 extcon\n");
 		of_node_put(np);
 	}
 

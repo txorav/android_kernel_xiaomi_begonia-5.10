@@ -12,7 +12,7 @@ Goal: boot Android on a 5.10 kernel. This is a learning project, and help is ver
 
 ## What does not work, or is untested
 
-- The MT6785 clock and USB PHY ports are in the tree. The Stage39 USB peripheral probe change still needs a fresh device trace.
+- The captured MT6785 tree requests OTG while the appended tree requests peripheral mode. Gadget-only builds now skip the unused extcon and host resources for both trees. USB enumeration still needs a fresh device test.
 - Display, touch, audio, GPU, modem, Wi-Fi, and charging remain unverified.
 
 ## Known issues / help wanted
