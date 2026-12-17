@@ -232,7 +232,8 @@ void __iomem *apu_mdla_base;
 #define INFRA_CG0 0x03aff900/*[25:23][21][19:15][13:11][8]*/
 /*#define INFRA_CG0 0x03af8100 [25:23][21][19:15][i2c][8]*/
 #define INFRA_CG1 0x0a040806/*[27][25][18][11][2][1]*/
-#define INFRA_CG2 0x00000881/*[11][7:6adb_reboot][4atf][0]*/
+/* Preserve the bootloader's UniPro SCK (bit 11) until UFS takes over. */
+#define INFRA_CG2 (BIT(7) | BIT(0))
 #define INFRA_CG3 0x080001c7/*[27][2:0], [8:6]*/
 
 #define CAMSYS_CG 0x3FD5
