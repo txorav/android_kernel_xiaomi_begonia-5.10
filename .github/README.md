@@ -27,9 +27,8 @@ Goal: boot Android on a 5.10 kernel. This is a learning project, and help is ver
 
 There is no UART, so progress is read through RAM that survives a warm reset. The bootloader reserves a ramoops region and passes it on the kernel command line (`ramoops.mem_address=0x4d010000`, size `0xe0000`).
 
-- `arch/arm64/kernel/head.S`: writes a marker and boot-register snapshot into that region before the MMU is on.
-- `arch/arm64/kernel/setup.c`: a tiny console keeps the last 4000 bytes of kernel log, copies them into the region on panic and every 2 s, and dumps UFS device and driver state. The boot-time device-tree fixup preserves the UFS clock properties, removes the unusable UFS supply properties, and removes the MTU3 extcon dependency in peripheral mode.
-- `init/main.c`, `kernel/panic.c`: progress markers and a hook into the panic path.
+- Stage40 leaves the reserved region to ramoops. The older raw markers and periodic console copies overwrote records throughout the region.
+- `arch/arm64/kernel/setup.c`: the boot-time device-tree fixup preserves the UFS clock properties, removes the unusable UFS supply properties, and removes the MTU3 extcon dependency in peripheral mode.
 - `kernel/printk/printk.c`: `/dev/kmsg` rate limit disabled (otherwise init's messages are dropped).
 - `drivers/base/dd.c`: `#define DEBUG` (very noisy).
 - `drivers/scsi/ufs/ufs-mediatek.c`: also matches the vendor compatible `mediatek,ufshci`, plus debug prints.
