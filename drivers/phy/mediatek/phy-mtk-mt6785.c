@@ -1006,14 +1006,6 @@ static int mtk_phy_drv_init(struct platform_device *pdev,
 	return ret;
 }
 
-static int mtk_phy_drv_exit(struct platform_device *pdev,
-	struct mtk_phy_drv *mtkphy)
-{
-	if (!IS_ERR_OR_NULL(mtkphy->clk))
-		clk_disable_unprepare(mtkphy->clk);
-	return 0;
-}
-
 static int phy_inst_init(struct mtk_phy_instance *instance)
 {
 	struct mtk_phy_drv *phy_drv = instance->phy_drv;
@@ -1091,7 +1083,6 @@ static const struct mtk_usbphy_config ssusb_phy_config = {
 	.num_phys		= 1,
 	.version		= MT_PHY_V2,
 	.usb_drv_init = mtk_phy_drv_init,
-	.usb_drv_exit = mtk_phy_drv_exit,
 };
 
 const struct of_device_id mtk_phy_of_match[] = {

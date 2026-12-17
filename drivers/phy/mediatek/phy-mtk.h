@@ -84,8 +84,6 @@ struct mtk_usbphy_config {
 	unsigned int version;
 	int (*usb_drv_init)(struct platform_device *pdev,
 		struct mtk_phy_drv *drv);
-	int (*usb_drv_exit)(struct platform_device *pdev,
-		struct mtk_phy_drv *drv);
 };
 
 struct mtk_phy_drv {
