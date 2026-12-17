@@ -53,6 +53,7 @@ Use the attempt's `before` and `pstore` directories under `boot-attempt-logs`. T
     make -j4 O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image.gz
 
 The userdata fragment adds support for the encrypted `/data` entries in `fstab.mt6785`, including AES-XTS, AES-CTS, inline encryption with a software fallback, quotas and fs-verity.
+It also enables FUSE for emulated storage and dm-verity forward error correction for AVB partitions whose descriptors request it.
 The BPF fragment enables the `bpf()` syscall, bpffs, the arm64 JIT, cgroup accounting hooks and packet filters for Android. Stage41's `bpf()` stub returns `ENOSYS`.
 Both fragments still need device testing. Skip both to reproduce the Stage39/41 configuration.
 
