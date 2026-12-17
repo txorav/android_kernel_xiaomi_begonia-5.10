@@ -39,7 +39,10 @@ Use only warm resets: a power-off or fastboot route loses the RAM contents.
 ## Build (Arch Linux, LLVM)
 
     make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 begonia_stage39_defconfig
+    make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 begonia_userdata.config
     make -j4 O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image.gz
+
+The second command adds support for the encrypted `/data` entries in `fstab.mt6785`, including AES-XTS, AES-CTS, inline encryption with a software fallback, quotas and fs-verity. Skip it to reproduce the Stage39/41 configuration. The userdata configuration still needs device testing.
 
 Stage39 used Clang and LLD 23.1.5 and an external Begonia DTB appended to `Image.gz`. The commands above build the kernel payload before DTB appending and packaging. Use a Begonia kernel-only installer and preserve the existing boot ramdisk.
 The boot image header must keep its original kernel address (`0x40080000`).
