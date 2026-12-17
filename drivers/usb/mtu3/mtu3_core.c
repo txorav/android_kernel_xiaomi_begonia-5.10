@@ -886,7 +886,9 @@ int ssusb_gadget_init(struct ssusb_mtk *ssusb)
 		return mtu->irq;
 	dev_info(dev, "irq %d\n", mtu->irq);
 
-	mtu->mac_base = devm_platform_ioremap_resource_byname(pdev, "mac");
+	mtu->mac_base = ssusb->mac_base;
+	if (!mtu->mac_base)
+		mtu->mac_base = devm_platform_ioremap_resource_byname(pdev, "mac");
 	if (IS_ERR(mtu->mac_base)) {
 		dev_err(dev, "error mapping memory for dev mac\n");
 		return PTR_ERR(mtu->mac_base);
