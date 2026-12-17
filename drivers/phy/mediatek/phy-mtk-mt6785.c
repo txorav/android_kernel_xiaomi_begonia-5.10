@@ -979,9 +979,9 @@ static int mtk_phy_drv_init(struct platform_device *pdev,
 		return -EINVAL;
 
 	mtkphy->phy_base = devm_ioremap(dev, res->start, resource_size(res));
-	if (IS_ERR(mtkphy->phy_base)) {
+	if (!mtkphy->phy_base) {
 		dev_info(dev, "failed to remap phy regs\n");
-		return PTR_ERR(mtkphy->phy_base);
+		return -ENOMEM;
 	}
 
 	res = platform_get_resource_byname(pdev, IORESOURCE_MEM, "ippc");
@@ -989,9 +989,9 @@ static int mtk_phy_drv_init(struct platform_device *pdev,
 		return -EINVAL;
 
 	mtkphy->ippc_base = devm_ioremap(dev, res->start, resource_size(res));
-	if (IS_ERR(mtkphy->ippc_base)) {
+	if (!mtkphy->ippc_base) {
 		dev_info(dev, "failed to remap ippc_base regs\n");
-		return PTR_ERR(mtkphy->ippc_base);
+		return -ENOMEM;
 	}
 
 	mtkphy->clk = devm_clk_get(dev, "ref_clk");
