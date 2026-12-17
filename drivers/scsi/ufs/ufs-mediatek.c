@@ -243,6 +243,9 @@ static int ufs_mtk_setup_ref_clk(struct ufs_hba *hba, bool on)
 	ktime_t timeout, time_checked;
 	u32 value;
 
+	if (host->caps & UFS_MTK_CAP_EXTERNAL_REFCLK)
+		return 0;
+
 	if (host->ref_clk_enabled == on)
 		return 0;
 
@@ -568,6 +571,14 @@ static void ufs_mtk_init_host_caps(struct ufs_hba *hba)
 {
 	struct ufs_mtk_host *host = ufshcd_get_variant(hba);
 	struct device_node *np = hba->dev->of_node;
+
+	/*
+	 * MT6785 uses the external CLK_BUF_UFS oscillator buffer. Leave it
+	 * in its boot state until we have a clock buffer provider. The
+	 * MT8183 REFCLK_REQUEST handshake times out on this controller.
+	 */
+	if (of_machine_is_compatible("mediatek,MT6785"))
+		host->caps |= UFS_MTK_CAP_EXTERNAL_REFCLK;
 
 	if (of_property_read_bool(np, "mediatek,ufs-boost-crypt"))
 		ufs_mtk_init_boost_crypt(hba);
