@@ -180,7 +180,8 @@ static int ufs_mtk_hce_enable_notify(struct ufs_hba *hba,
 			ufs_mtk_host_reset(hba);
 		}
 
-		if (hba->caps & UFSHCD_CAP_CRYPTO)
+		if (IS_ENABLED(CONFIG_SCSI_UFS_CRYPTO) &&
+		    (hba->caps & UFSHCD_CAP_CRYPTO))
 			ufs_mtk_crypto_enable(hba);
 
 		if (host->caps & UFS_MTK_CAP_DISABLE_AH8) {
@@ -736,8 +737,9 @@ static int ufs_mtk_init(struct ufs_hba *hba)
 	/* Enable clock-gating */
 	hba->caps |= UFSHCD_CAP_CLK_GATING;
 
-	/* Enable inline encryption */
-	hba->caps |= UFSHCD_CAP_CRYPTO;
+	/* Only advertise hardware encryption when the UFS core can use it. */
+	if (IS_ENABLED(CONFIG_SCSI_UFS_CRYPTO))
+		hba->caps |= UFSHCD_CAP_CRYPTO;
 
 	/* Enable WriteBooster */
 	hba->caps |= UFSHCD_CAP_WB_EN;
