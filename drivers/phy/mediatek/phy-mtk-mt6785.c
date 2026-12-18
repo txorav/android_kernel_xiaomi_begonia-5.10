@@ -85,10 +85,10 @@ static bool usb_enable_clock(struct mtk_phy_drv *u3phy, bool enable)
 	return true;
 }
 
-static void u3phywrite32(void __iomem *addr, int offset, int mask, int value)
+static void u3phywrite32(void __iomem *addr, int offset, u32 mask, u32 value)
 {
-	int cur_value;
-	int new_value;
+	u32 cur_value;
+	u32 new_value;
 
 	cur_value = readl(addr);
 	new_value = (cur_value & (~mask)) | ((value << offset) & mask);
@@ -376,56 +376,35 @@ reg_done:
 #define VAL_MAX_WIDTH_3	0x7
 static void usb_phy_tuning(struct mtk_phy_instance *instance)
 {
-	s32 u2_vrt_ref, u2_term_ref, u2_enhance;
-	struct device_node *of_node;
+	struct mtk_phy_tuning *tuning = &instance->phy_tuning;
+	struct device_node *node;
 
-	if (!instance->phy_tuning.inited) {
-		instance->phy_tuning.u2_vrt_ref = 6;
-		instance->phy_tuning.u2_term_ref = 6;
-		instance->phy_tuning.u2_enhance = 1;
-		of_node = of_find_compatible_node(NULL, NULL,
-			instance->phycfg->tuning_node_name);
-		if (of_node) {
-			/* value won't be updated if property not being found */
-			of_property_read_u32(of_node, "u2_vrt_ref",
-				(u32 *) &instance->phy_tuning.u2_vrt_ref);
-			of_property_read_u32(of_node, "u2_term_ref",
-				(u32 *) &instance->phy_tuning.u2_term_ref);
-			of_property_read_u32(of_node, "u2_enhance",
-				(u32 *) &instance->phy_tuning.u2_enhance);
-			phy_printk(K_INFO, "%s u2_vrt_ref:%d, u2_term_ref:%d, u2_enhance:%d\n",
-					__func__, instance->phy_tuning.u2_vrt_ref,
-					instance->phy_tuning.u2_term_ref, instance->phy_tuning.u2_enhance);
+	if (!tuning->inited) {
+		tuning->u2_vrt_ref = 6;
+		tuning->u2_term_ref = 6;
+		tuning->u2_enhance = 1;
+		node = of_get_compatible_child(instance->phy_drv->dev->of_node,
+					       instance->phycfg->tuning_node_name);
+		if (node) {
+			of_property_read_s32(node, "u2_vrt_ref", &tuning->u2_vrt_ref);
+			of_property_read_s32(node, "u2_term_ref", &tuning->u2_term_ref);
+			of_property_read_s32(node, "u2_enhance", &tuning->u2_enhance);
+			of_node_put(node);
 		}
-		instance->phy_tuning.inited = true;
+		tuning->inited = true;
 	}
-	u2_vrt_ref = instance->phy_tuning.u2_vrt_ref;
-	u2_term_ref = instance->phy_tuning.u2_term_ref;
-	u2_enhance = instance->phy_tuning.u2_enhance;
 
-	if (u2_vrt_ref != -1) {
-		if (u2_vrt_ref <= VAL_MAX_WIDTH_3) {
-			u3phywrite32(U3D_USBPHYACR1,
-				RG_USB20_VRT_VREF_SEL_OFST,
-				RG_USB20_VRT_VREF_SEL, u2_vrt_ref);
-		}
-	}
-	if (u2_term_ref != -1) {
-		if (u2_term_ref <= VAL_MAX_WIDTH_3) {
-			u3phywrite32(U3D_USBPHYACR1,
-				RG_USB20_TERM_VREF_SEL_OFST,
-				RG_USB20_TERM_VREF_SEL, u2_term_ref);
-		}
-	}
-	if (u2_enhance != -1) {
-		if (u2_enhance <= VAL_MAX_WIDTH_2) {
-			u3phywrite32(U3D_USBPHYACR6,
-				RG_USB20_PHY_REV_6_OFST,
-				RG_USB20_PHY_REV_6, u2_enhance);
-		}
-	}
+	/* Leave the field alone for the -1 sentinel or an invalid value. */
+	if (tuning->u2_vrt_ref >= 0 && tuning->u2_vrt_ref <= VAL_MAX_WIDTH_3)
+		u3phywrite32(U3D_USBPHYACR1, RG_USB20_VRT_VREF_SEL_OFST,
+			     RG_USB20_VRT_VREF_SEL, tuning->u2_vrt_ref);
+	if (tuning->u2_term_ref >= 0 && tuning->u2_term_ref <= VAL_MAX_WIDTH_3)
+		u3phywrite32(U3D_USBPHYACR1, RG_USB20_TERM_VREF_SEL_OFST,
+			     RG_USB20_TERM_VREF_SEL, tuning->u2_term_ref);
+	if (tuning->u2_enhance >= 0 && tuning->u2_enhance <= VAL_MAX_WIDTH_2)
+		u3phywrite32(U3D_USBPHYACR6, RG_USB20_PHY_REV_6_OFST,
+			     RG_USB20_PHY_REV_6, tuning->u2_enhance);
 }
-
 
 static void phy_recover(struct mtk_phy_instance *instance)
 {
