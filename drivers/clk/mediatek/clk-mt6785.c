@@ -1601,25 +1601,24 @@ static int mtk_cg_bit_is_set(struct clk_hw *hw)
 	return val != 0;
 }
 
-static void mtk_cg_set_bit(struct clk_hw *hw)
+static int mtk_cg_set_bit(struct clk_hw *hw)
 {
 	struct mtk_clk_gate *cg = to_mtk_clk_gate(hw);
 
-	regmap_update_bits(cg->regmap, cg->sta_ofs, BIT(cg->bit), BIT(cg->bit));
+	return regmap_update_bits(cg->regmap, cg->sta_ofs, BIT(cg->bit),
+				  BIT(cg->bit));
 }
 
-static void mtk_cg_clr_bit(struct clk_hw *hw)
+static int mtk_cg_clr_bit(struct clk_hw *hw)
 {
 	struct mtk_clk_gate *cg = to_mtk_clk_gate(hw);
 
-	regmap_update_bits(cg->regmap, cg->sta_ofs, BIT(cg->bit), 0);
+	return regmap_update_bits(cg->regmap, cg->sta_ofs, BIT(cg->bit), 0);
 }
 
 static int mtk_cg_enable(struct clk_hw *hw)
 {
-	mtk_cg_clr_bit(hw);
-
-	return 0;
+	return mtk_cg_clr_bit(hw);
 }
 
 static int mtk_cg_enable_check(struct clk_hw *hw)
@@ -1627,7 +1626,7 @@ static int mtk_cg_enable_check(struct clk_hw *hw)
 	unsigned int cam_mux_pdn = clk_readl(CLK_CFG_1) >> TOPCK_CAM_PDN;
 
 	if ((!cam_mux_pdn) && cam_if_on())
-		mtk_cg_clr_bit(hw);
+		return mtk_cg_clr_bit(hw);
 
 	return 0;
 }
@@ -1663,9 +1662,7 @@ static void mtk_cg_disable_check(struct clk_hw *hw)
 
 static int mtk_cg_enable_inv(struct clk_hw *hw)
 {
-	mtk_cg_set_bit(hw);
-
-	return 0;
+	return mtk_cg_set_bit(hw);
 }
 
 static void mtk_cg_disable_inv(struct clk_hw *hw)
@@ -1681,13 +1678,13 @@ static void mtk_cg_disable_inv_dummy(struct clk_hw *hw)
 
 static int mtk_cg_enable_dump(struct clk_hw *hw)
 {
-	mtk_cg_clr_bit(hw);
+	int ret = mtk_cg_clr_bit(hw);
 
 	/*if (!strcmp(__clk_get_name(hw->clk), "mm_mdp_tdshp"))*/
 	pr_notice("%s: %s (%08x)\r\n", __func__,
 		__clk_get_name(hw->clk), clk_readl(MM_CG_CON0));
 
-	return 0;
+	return ret;
 }
 
 static void mtk_cg_disable_dump(struct clk_hw *hw)
