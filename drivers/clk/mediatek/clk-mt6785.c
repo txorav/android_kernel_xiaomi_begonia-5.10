@@ -477,14 +477,14 @@ static const struct mtk_fixed_factor top_divs[] __initconst = {
 		1),
 };
 
-static const char * const axi_parents[] __initconst = {
+static const char * const axi_parents[] = {
 	"clk26m",
 	"mainpll_d2_d4",
 	"mainpll_d7",
 	"osc_d4"
 };
 
-static const char * const mm_parents[] __initconst = {
+static const char * const mm_parents[] = {
 	"clk26m",
 	"adsppll_d5",
 	"mmpll_d7",
@@ -493,7 +493,7 @@ static const char * const mm_parents[] __initconst = {
 	"tvdpll_mainpll_d2_ck"
 };
 
-static const char * const scp_parents[] __initconst = {
+static const char * const scp_parents[] = {
 	"clk26m",
 	"mainpll_d2_d2",
 	"mainpll_d2_d4",
@@ -504,7 +504,7 @@ static const char * const scp_parents[] __initconst = {
 	"osc2_d3"
 };
 
-static const char * const img_parents[] __initconst = {
+static const char * const img_parents[] = {
 	"clk26m",
 	"mainpll_d2",
 	"mmpll_d6",
@@ -537,7 +537,7 @@ static const char * const dpe_parents[] __initconst = {
 	"mainpll_d2_d2"
 };
 
-static const char * const cam_parents[] __initconst = {
+static const char * const cam_parents[] = {
 	"clk26m",
 	"mainpll_d2",
 	"mmpll_d6",
@@ -563,7 +563,7 @@ static const char * const ccu_parents[] __initconst = {
 	"univpll_d3_d2"
 };
 
-static const char * const dsp_parents[] __initconst = {
+static const char * const dsp_parents[] = {
 	"clk26m",
 	"univpll_d3_d8",
 	"univpll_d3_d4",
@@ -582,7 +582,7 @@ static const char * const dsp_parents[] __initconst = {
 	"apupll_ck"
 };
 
-static const char * const dsp1_parents[] __initconst = {
+static const char * const dsp1_parents[] = {
 	"clk26m",
 	"univpll_d3_d8",
 	"univpll_d3_d4",
@@ -601,7 +601,7 @@ static const char * const dsp1_parents[] __initconst = {
 	"apupll_ck"
 };
 
-static const char * const dsp2_parents[] __initconst = {
+static const char * const dsp2_parents[] = {
 	"clk26m",
 	"univpll_d3_d8",
 	"univpll_d3_d4",
@@ -639,7 +639,7 @@ static const char * const dsp3_parents[] __initconst = {
 	"mmpll_d4"
 };
 
-static const char * const ipu_if_parents[] __initconst = {
+static const char * const ipu_if_parents[] = {
 	"clk26m",
 	"univpll_d3_d8",
 	"univpll_d3_d4",
@@ -658,7 +658,7 @@ static const char * const ipu_if_parents[] __initconst = {
 	"apupll_ck"
 };
 
-static const char * const mfg_parents[] __initconst = {
+static const char * const mfg_parents[] = {
 	"clk26m",
 	"mfgpll_ck",
 	"univpll_d3",
@@ -672,7 +672,7 @@ static const char * const f52m_mfg_parents[] __initconst = {
 	"univpll_d3_d8"
 };
 
-static const char * const camtg_parents[] __initconst = {
+static const char * const camtg_parents[] = {
 	"clk26m",
 	"univpll_192m_d8",
 	"univpll_d3_d8",
@@ -683,7 +683,7 @@ static const char * const camtg_parents[] __initconst = {
 	"univpll_192m_d32"
 };
 
-static const char * const camtg2_parents[] __initconst = {
+static const char * const camtg2_parents[] = {
 	"clk26m",
 	"univpll_192m_d8",
 	"univpll_d3_d8",
@@ -694,7 +694,7 @@ static const char * const camtg2_parents[] __initconst = {
 	"univpll_192m_d32"
 };
 
-static const char * const camtg3_parents[] __initconst = {
+static const char * const camtg3_parents[] = {
 	"clk26m",
 	"univpll_192m_d8",
 	"univpll_d3_d8",
@@ -705,7 +705,7 @@ static const char * const camtg3_parents[] __initconst = {
 	"univpll_192m_d32"
 };
 
-static const char * const camtg4_parents[] __initconst = {
+static const char * const camtg4_parents[] = {
 	"clk26m",
 	"univpll_192m_d8",
 	"univpll_d3_d8",
@@ -716,7 +716,7 @@ static const char * const camtg4_parents[] __initconst = {
 	"univpll_192m_d32"
 };
 
-static const char * const camtg5_parents[] __initconst = {
+static const char * const camtg5_parents[] = {
 	"clk26m",
 	"univpll_192m_d8",
 	"univpll_d3_d8",
@@ -727,25 +727,25 @@ static const char * const camtg5_parents[] __initconst = {
 	"univpll_192m_d32"
 };
 
-static const char * const uart_parents[] __initconst = {
+static const char * const uart_parents[] = {
 	"clk26m",
 	"univpll_d3_d8"
 };
 
-static const char * const spi_parents[] __initconst = {
+static const char * const spi_parents[] = {
 	"clk26m",
 	"mainpll_d5_d2",
 	"mainpll_d3_d4",
 	"msdcpll_d4"
 };
 
-static const char * const msdc50_hclk_parents[] __initconst = {
+static const char * const msdc50_hclk_parents[] = {
 	"clk26m",
 	"mainpll_d2_d2",
 	"mainpll_d3_d2"
 };
 
-static const char * const msdc50_0_parents[] __initconst = {
+static const char * const msdc50_0_parents[] = {
 	"clk26m",
 	"msdcpll_ck",
 	"msdcpll_d2",
@@ -754,7 +754,7 @@ static const char * const msdc50_0_parents[] __initconst = {
 	"univpll_d2_d2"
 };
 
-static const char * const msdc30_1_parents[] __initconst = {
+static const char * const msdc30_1_parents[] = {
 	"clk26m",
 	"univpll_d3_d2",
 	"mainpll_d3_d2",
@@ -762,21 +762,21 @@ static const char * const msdc30_1_parents[] __initconst = {
 	"msdcpll_d2"
 };
 
-static const char * const audio_parents[] __initconst = {
+static const char * const audio_parents[] = {
 	"clk26m",
 	"mainpll_d5_d4",
 	"mainpll_d7_d4",
 	"mainpll_d2_d16"
 };
 
-static const char * const aud_intbus_parents[] __initconst = {
+static const char * const aud_intbus_parents[] = {
 	"clk26m",
 	"mainpll_d2_d4",
 	"mainpll_d7_d2"
 };
 
 
-static const char * const fpwrap_ulposc_parents[] __initconst = {
+static const char * const fpwrap_ulposc_parents[] = {
 	"osc_d10",
 	"clk26m",
 	"osc_d4",
@@ -784,13 +784,13 @@ static const char * const fpwrap_ulposc_parents[] __initconst = {
 	"osc_d16"
 };
 
-static const char * const atb_parents[] __initconst = {
+static const char * const atb_parents[] = {
 	"clk26m",
 	"mainpll_d2_d2",
 	"mainpll_d5"
 };
 
-static const char * const sspm_parents[] __initconst = {
+static const char * const sspm_parents[] = {
 	"clk26m",
 	"univpll_d2_d4",
 	"mainpll_d2_d2",
@@ -798,7 +798,7 @@ static const char * const sspm_parents[] __initconst = {
 	"mainpll_d3"
 };
 
-static const char * const dpi0_parents[] __initconst = {
+static const char * const dpi0_parents[] = {
 	"clk26m",
 	"tvdpll_d2",
 	"tvdpll_d4",
@@ -811,7 +811,7 @@ static const char * const scam_parents[] __initconst = {
 	"mainpll_d5_d2"
 };
 
-static const char * const disppwm_parents[] __initconst = {
+static const char * const disppwm_parents[] = {
 	"clk26m",
 	"univpll_d3_d4",
 	"osc_d2",
@@ -819,7 +819,7 @@ static const char * const disppwm_parents[] __initconst = {
 	"osc_d16"
 };
 
-static const char * const usb_top_parents[] __initconst = {
+static const char * const usb_top_parents[] = {
 	"clk26m",
 	"univpll_d5_d4",
 	"univpll_d3_d4",
@@ -827,68 +827,68 @@ static const char * const usb_top_parents[] __initconst = {
 };
 
 
-static const char * const ssusb_top_xhci_parents[] __initconst = {
+static const char * const ssusb_top_xhci_parents[] = {
 	"clk26m",
 	"univpll_d5_d4",
 	"univpll_d3_d4",
 	"univpll_d5_d2"
 };
 
-static const char * const spm_parents[] __initconst = {
+static const char * const spm_parents[] = {
 	"clk26m",
 	"osc_d8",
 	"mainpll_d2_d8"
 };
 
-static const char * const i2c_parents[] __initconst = {
+static const char * const i2c_parents[] = {
 	"clk26m",
 	"mainpll_d2_d8",
 	"univpll_d5_d2"
 };
 
-static const char * const seninf_parents[] __initconst = {
+static const char * const seninf_parents[] = {
 	"clk26m",
 	"univpll_d7",
 	"univpll_d3_d2",
 	"univpll_d2_d2"
 };
 
-static const char * const seninf1_parents[] __initconst = {
+static const char * const seninf1_parents[] = {
 	"clk26m",
 	"univpll_d7",
 	"univpll_d3_d2",
 	"univpll_d2_d2"
 };
 
-static const char * const seninf2_parents[] __initconst = {
+static const char * const seninf2_parents[] = {
 	"clk26m",
 	"univpll_d7",
 	"univpll_d3_d2",
 	"univpll_d2_d2"
 };
 
-static const char * const dxcc_parents[] __initconst = {
+static const char * const dxcc_parents[] = {
 	"clk26m",
 	"mainpll_d2_d2",
 	"mainpll_d2_d4",
 	"mainpll_d2_d8"
 };
 
-static const char * const aud_eng1_parents[] __initconst = {
+static const char * const aud_eng1_parents[] = {
 	"clk26m",
 	"apll1_d2",
 	"apll1_d4",
 	"apll1_d8"
 };
 
-static const char * const aud_eng2_parents[] __initconst = {
+static const char * const aud_eng2_parents[] = {
 	"clk26m",
 	"apll2_d2",
 	"apll2_d4",
 	"apll2_d8"
 };
 
-static const char * const faes_ufsfde_parents[] __initconst = {
+static const char * const faes_ufsfde_parents[] = {
 	"clk26m",
 	"mainpll_d2",
 	"mainpll_d2_d2",
@@ -897,24 +897,24 @@ static const char * const faes_ufsfde_parents[] __initconst = {
 	"univpll_d3"
 };
 
-static const char * const fufs_parents[] __initconst = {
+static const char * const fufs_parents[] = {
 	"clk26m",
 	"mainpll_d2_d4",
 	"mainpll_d2_d8",
 	"mainpll_d2_d16"
 };
 
-static const char * const aud_1_parents[] __initconst = {
+static const char * const aud_1_parents[] = {
 	"clk26m",
 	"apll1_ck"
 };
 
-static const char * const aud_2_parents[] __initconst = {
+static const char * const aud_2_parents[] = {
 	"clk26m",
 	"apll2_ck"
 };
 
-static const char * const adsp_parents[] __initconst = {
+static const char * const adsp_parents[] = {
 	"clk26m",
 	"mainpll_d3",
 	"univpll_d2_d4",
@@ -924,7 +924,7 @@ static const char * const adsp_parents[] __initconst = {
 	"adsppll_d6"
 };
 
-static const char * const dpmaif_parents[] __initconst = {
+static const char * const dpmaif_parents[] = {
 	"clk26m",
 	"univpll_d2_d4",
 	"mainpll_d3",
@@ -933,7 +933,7 @@ static const char * const dpmaif_parents[] __initconst = {
 	"univpll_d3"
 };
 
-static const char * const venc_parents[] __initconst = {
+static const char * const venc_parents[] = {
 	"clk26m",
 	"mmpll_d7",
 	"mainpll_d3",
@@ -950,7 +950,7 @@ static const char * const venc_parents[] __initconst = {
 
 };
 
-static const char * const vdec_parents[] __initconst = {
+static const char * const vdec_parents[] = {
 	"clk26m",
 	"univpll_d2_d4",
 	"mainpll_d3",
@@ -964,19 +964,19 @@ static const char * const vdec_parents[] __initconst = {
 	"univpll_192m_d2"
 };
 
-static const char * const camtm_parents[] __initconst = {
+static const char * const camtm_parents[] = {
 	"clk26m",
 	"univpll_d7",
 	"univpll_d3_d2",
 	"univpll_d2_d2"
 };
 
-static const char * const pwm_parents[] __initconst = {
+static const char * const pwm_parents[] = {
 	"clk26m",
 	"univpll_d2_d8"
 };
 
-static const char * const audio_h_parents[] __initconst = {
+static const char * const audio_h_parents[] = {
 	"clk26m",
 	"univpll_d7",
 	"apll1_ck",
@@ -1016,7 +1016,8 @@ static const char * const i2s5_m_ck_parents[] __initconst = {
 };
 
 
-static const struct mtk_mux top_muxes[] __initconst = {
+/* Runtime clock operations keep pointers to these mux descriptors. */
+static const struct mtk_mux top_muxes[] = {
 #if MT_CCF_BRINGUP
 	/* CLK_CFG_0 */
 	MUX_CLR_SET_UPD_FLAGS(TOP_MUX_AXI, "axi_sel", axi_parents,
