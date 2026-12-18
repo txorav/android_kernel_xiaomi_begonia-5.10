@@ -189,10 +189,11 @@ vusb33_err:
 
 static void ssusb_rscs_exit(struct ssusb_mtk *ssusb)
 {
-	ssusb_clks_disable(ssusb);
-	regulator_disable(ssusb->vusb33);
+	/* PHY shutdown still accesses registers clocked by the controller. */
 	ssusb_phy_power_off(ssusb);
 	ssusb_phy_exit(ssusb);
+	ssusb_clks_disable(ssusb);
+	regulator_disable(ssusb->vusb33);
 }
 
 static void ssusb_ip_sw_reset(struct ssusb_mtk *ssusb)
