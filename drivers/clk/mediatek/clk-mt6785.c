@@ -1578,9 +1578,10 @@ static const struct mtk_composite top_audmuxes[] __initconst = {
 static int mtk_cg_bit_is_cleared(struct clk_hw *hw)
 {
 	struct mtk_clk_gate *cg = to_mtk_clk_gate(hw);
-	u32 val = 0;
+	u32 val;
 
-	regmap_read(cg->regmap, cg->sta_ofs, &val);
+	if (regmap_read(cg->regmap, cg->sta_ofs, &val))
+		return 0;
 
 	val &= BIT(cg->bit);
 
@@ -1590,9 +1591,10 @@ static int mtk_cg_bit_is_cleared(struct clk_hw *hw)
 static int mtk_cg_bit_is_set(struct clk_hw *hw)
 {
 	struct mtk_clk_gate *cg = to_mtk_clk_gate(hw);
-	u32 val = 0;
+	u32 val;
 
-	regmap_read(cg->regmap, cg->sta_ofs, &val);
+	if (regmap_read(cg->regmap, cg->sta_ofs, &val))
+		return 0;
 
 	val &= BIT(cg->bit);
 

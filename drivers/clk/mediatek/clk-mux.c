@@ -55,7 +55,8 @@ static int mtk_clk_mux_is_enabled(struct clk_hw *hw)
 	struct mtk_clk_mux *mux = to_mtk_clk_mux(hw);
 	u32 val;
 
-	regmap_read(mux->regmap, mux->data->mux_ofs, &val);
+	if (regmap_read(mux->regmap, mux->data->mux_ofs, &val))
+		return 0;
 
 	return (val & BIT(mux->data->gate_shift)) == 0;
 }
@@ -66,7 +67,10 @@ static u8 mtk_clk_mux_get_parent(struct clk_hw *hw)
 	u32 mask = GENMASK(mux->data->mux_width - 1, 0);
 	u32 val;
 
-	regmap_read(mux->regmap, mux->data->mux_ofs, &val);
+	/* An out-of-range index leaves the parent unresolved. */
+	if (regmap_read(mux->regmap, mux->data->mux_ofs, &val))
+		return mux->data->num_parents;
+
 	val = (val >> mux->data->mux_shift) & mask;
 
 	return val;
