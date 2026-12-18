@@ -50,13 +50,15 @@ Use the attempt's `before` and `pstore` directories under `boot-attempt-logs`. T
     make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 begonia_stage39_defconfig
     make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 begonia_userdata.config
     make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 begonia_bpf.config
+    make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 begonia_dma.config
     make -j4 O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image.gz
 
 The userdata fragment adds support for the encrypted `/data` entries in `fstab.mt6785`, including AES-XTS, AES-CTS, inline encryption with a software fallback, quotas and fs-verity.
 It supplies `androidboot.hardware=mt6785` so first-stage init can select that fstab even when the bootloader leaves the packaged device tree without `/firmware/android/hardware`. The kernel retains the bootloader arguments.
 It also enables FUSE for emulated storage and dm-verity forward error correction for AVB partitions whose descriptors request it.
 The BPF fragment enables the `bpf()` syscall, bpffs, the arm64 JIT, cgroup accounting hooks and packet filters for Android. Stage41's `bpf()` stub returns `ENOSYS`.
-Both fragments still need device testing. Skip both to reproduce the Stage39/41 configuration.
+The DMA fragment enables a low-memory zone for coherent 32-bit DMA allocations on devices with RAM above 4 GiB. It leaves the bootloader's `swiotlb=noforce` setting intact.
+All three fragments still need device testing. Skip them to reproduce the Stage39/41 configuration.
 
 Stage39 used Clang and LLD 23.1.5 and an external Begonia DTB appended to `Image.gz`. The commands above build the kernel payload before DTB appending and packaging. Use a Begonia kernel-only installer and preserve the existing boot ramdisk.
 The boot image header must keep its original kernel address (`0x40080000`).
