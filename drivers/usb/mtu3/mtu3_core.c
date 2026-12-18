@@ -826,16 +826,20 @@ static int mtu3_hw_init(struct mtu3 *mtu)
 	ret = mtu3_device_enable(mtu);
 	if (ret) {
 		dev_err(mtu->dev, "device enable failed %d\n", ret);
-		return ret;
+		goto disable_device;
 	}
 
 	ret = mtu3_mem_alloc(mtu);
 	if (ret)
-		return -ENOMEM;
+		goto disable_device;
 
 	mtu3_regs_init(mtu);
 
 	return 0;
+
+disable_device:
+	mtu3_device_disable(mtu);
+	return ret;
 }
 
 static void mtu3_hw_exit(struct mtu3 *mtu)
@@ -908,7 +912,7 @@ int ssusb_gadget_init(struct ssusb_mtk *ssusb)
 	ret = mtu3_hw_init(mtu);
 	if (ret) {
 		dev_err(dev, "mtu3 hw init failed:%d\n", ret);
-		return ret;
+		goto hw_init_err;
 	}
 
 	ret = mtu3_set_dma_mask(mtu);
@@ -947,6 +951,7 @@ gadget_err:
 dma_mask_err:
 irq_err:
 	mtu3_hw_exit(mtu);
+hw_init_err:
 	ssusb->u3d = NULL;
 	dev_err(dev, " %s() fail...\n", __func__);
 
