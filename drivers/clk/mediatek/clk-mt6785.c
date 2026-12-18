@@ -3138,19 +3138,46 @@ static const struct mtk_gate apu_vcore_clks[] __initconst = {
 #endif
 };
 
+static struct clk_onecell_data * __init
+mt6785_clk_alloc(struct device_node *node, unsigned int count, void __iomem **base)
+{
+	struct clk_onecell_data *data;
+
+	*base = of_iomap(node, 0);
+	if (!*base) {
+		pr_err("%pOF: failed to map clock registers\n", node);
+		return NULL;
+	}
+
+	data = mtk_alloc_clk_data(count);
+	if (!data) {
+		pr_err("%pOF: failed to allocate clock data\n", node);
+		iounmap(*base);
+	}
+	return data;
+}
+
+static void __init mt6785_clk_add_provider(struct device_node *node,
+					   struct clk_onecell_data *data)
+{
+	int ret;
+
+	ret = of_clk_add_provider(node, of_clk_src_onecell_get, data);
+	if (ret) {
+		pr_err("%pOF: failed to register clock provider: %d\n", node, ret);
+		kfree(data->clks);
+		kfree(data);
+	}
+}
+
 static void __init mtk_topckgen_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, TOP_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-
-	clk_data = mtk_alloc_clk_data(TOP_NR_CLK);
 
 	mtk_clk_register_fixed_clks(fixed_clks,
 		ARRAY_SIZE(fixed_clks), clk_data);
@@ -3160,13 +3187,7 @@ static void __init mtk_topckgen_init(struct device_node *node)
 		ARRAY_SIZE(top_muxes), node, &mt6785_clk_lock, clk_data);
 	mtk_clk_register_composites(top_audmuxes, ARRAY_SIZE(top_audmuxes),
 		base, &mt6785_clk_lock, clk_data);
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	cksys_base = base;
 
 	/* Need Confirm */
@@ -3225,26 +3246,15 @@ static void __init mtk_infracfg_ao_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, INFRACFG_AO_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-
-	clk_data = mtk_alloc_clk_data(INFRACFG_AO_NR_CLK);
 
 	mtk_clk_register_gates(node, infra_clks,
 		ARRAY_SIZE(infra_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	infracfg_base = base;
 	/* Need Confirm */
 	clk_writel(INFRA_TOPAXI_SI0_CTL, clk_readl(INFRA_TOPAXI_SI0_CTL) | 0x2);
@@ -3455,27 +3465,16 @@ static void __init mtk_apmixedsys_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, APMIXED_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-
-	clk_data = mtk_alloc_clk_data(APMIXED_NR_CLK);
 
 	/* FIXME: add code for APMIXEDSYS */
 	mtk_clk_register_plls(node, plls, ARRAY_SIZE(plls), clk_data);
 	mtk_clk_register_gates(node, apmixed_clks,
 		ARRAY_SIZE(apmixed_clks), clk_data);
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	apmixed_base = base;
 	/* ARMPLL4, MPLL, CCIPLL, EMIPLL, MAINPLL */
 	/*clk_writel(AP_PLL_CON3, clk_readl(AP_PLL_CON3) & 0xee2b8ae2);*/
@@ -3543,26 +3542,15 @@ static void __init mtk_audio_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, AUDIO_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-
-	clk_data = mtk_alloc_clk_data(AUDIO_NR_CLK);
 
 	mtk_clk_register_gates(node, audio_clks,
 		ARRAY_SIZE(audio_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	audio_base = base;
 
 #if MT_CCF_BRINGUP
@@ -3577,24 +3565,14 @@ static void __init mtk_camsys_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, CAMSYS_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-	clk_data = mtk_alloc_clk_data(CAMSYS_NR_CLK);
 
 	mtk_clk_register_gates(node, cam_clks, ARRAY_SIZE(cam_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	cam_base = base;
 
 #if MT_CCF_BRINGUP
@@ -3607,24 +3585,14 @@ static void __init mtk_imgsys_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, IMG_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-	clk_data = mtk_alloc_clk_data(IMG_NR_CLK);
 
 	mtk_clk_register_gates(node, img_clks, ARRAY_SIZE(img_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	img_base = base;
 
 #if MT_CCF_BRINGUP
@@ -3637,26 +3605,15 @@ static void __init mtk_mfg_cfg_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, MFGCFG_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-
-	clk_data = mtk_alloc_clk_data(MFGCFG_NR_CLK);
 
 	mtk_clk_register_gates(node, mfg_cfg_clks,
 		ARRAY_SIZE(mfg_cfg_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	mfgcfg_base = base;
 
 #if MT_CCF_BRINGUP
@@ -3670,24 +3627,14 @@ static void __init mtk_mmsys_config_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, MMSYS_CONFIG_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-	clk_data = mtk_alloc_clk_data(MMSYS_CONFIG_NR_CLK);
 
 	mtk_clk_register_gates(node, mm_clks, ARRAY_SIZE(mm_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	mmsys_config_base = base;
 #if MT_CCF_BRINGUP
 	/*clk_writel(MM_CG_CLR0, MM_CG0);*/
@@ -3702,25 +3649,15 @@ static void __init mtk_vdec_top_global_con_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, VDEC_GCON_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-	clk_data = mtk_alloc_clk_data(VDEC_GCON_NR_CLK);
 
 	mtk_clk_register_gates(node, vdec_clks,
 		ARRAY_SIZE(vdec_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	vdec_gcon_base = base;
 
 #if MT_CCF_BRINGUP
@@ -3735,25 +3672,15 @@ static void __init mtk_venc_global_con_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, VENC_GCON_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-	clk_data = mtk_alloc_clk_data(VENC_GCON_NR_CLK);
 
 	mtk_clk_register_gates(node, venc_global_con_clks,
 		ARRAY_SIZE(venc_global_con_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	venc_gcon_base = base;
 
 #if MT_CCF_BRINGUP
@@ -3767,25 +3694,15 @@ static void __init mtk_apu_conn_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, APU_CONN_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-	clk_data = mtk_alloc_clk_data(APU_CONN_NR_CLK);
 
 	mtk_clk_register_gates(node, apu_conn_clks,
 		ARRAY_SIZE(apu_conn_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	apu_conn_base = base;
 
 #if MT_CCF_BRINGUP
@@ -3798,25 +3715,15 @@ static void __init mtk_apu0_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, APU0_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-	clk_data = mtk_alloc_clk_data(APU0_NR_CLK);
 
 	mtk_clk_register_gates(node, apu0_clks,
 		ARRAY_SIZE(apu0_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	apu0_base = base;
 
 #if MT_CCF_BRINGUP
@@ -3829,25 +3736,15 @@ static void __init mtk_apu1_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, APU1_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-	clk_data = mtk_alloc_clk_data(APU1_NR_CLK);
 
 	mtk_clk_register_gates(node, apu1_clks,
 		ARRAY_SIZE(apu1_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	apu1_base = base;
 
 #if MT_CCF_BRINGUP
@@ -3860,25 +3757,15 @@ static void __init mtk_apu_vcore_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, APU_VCORE_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-	clk_data = mtk_alloc_clk_data(APU_VCORE_NR_CLK);
 
 	mtk_clk_register_gates(node, apu_vcore_clks,
 		ARRAY_SIZE(apu_vcore_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	apu_vcore_base = base;
 
 #if MT_CCF_BRINGUP
