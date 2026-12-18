@@ -3198,17 +3198,19 @@ static void __init mtk_topckgen_init(struct device_node *node)
 	clk_writel(cksys_base + CK_CFG_7_CLR, 0x80800080);/*sspm*/
 	clk_writel(cksys_base + CK_CFG_7_SET, 0x80800080);
 
-	clk_writel(cksys_base + CK_CFG_8_CLR, 0x00808080);/*spm*/
-	clk_writel(cksys_base + CK_CFG_8_SET, 0x00808080);
+	/* Leave USB, xHCI and SPM in their bootloader states. */
+	clk_writel(cksys_base + CK_CFG_8_CLR, BIT(7));
+	clk_writel(cksys_base + CK_CFG_8_SET, BIT(7));
 
 	clk_writel(cksys_base + CK_CFG_9_CLR, 0x80808080);
 	clk_writel(cksys_base + CK_CFG_9_SET, 0x80808080);
 
-	clk_writel(cksys_base + CK_CFG_10_CLR, 0x80808080);
-	clk_writel(cksys_base + CK_CFG_10_SET, 0x80808000);/*dxcc*/
+	/* Do not gate the UFS encryption or UniPro parent clocks at handoff. */
+	clk_writel(cksys_base + CK_CFG_10_CLR, 0x00808080);
+	clk_writel(cksys_base + CK_CFG_10_SET, 0x00808000);/*dxcc*/
 
-	clk_writel(cksys_base + CK_CFG_11_CLR, 0x80808080);
-	clk_writel(cksys_base + CK_CFG_11_SET, 0x80808080);
+	clk_writel(cksys_base + CK_CFG_11_CLR, 0x80808000);
+	clk_writel(cksys_base + CK_CFG_11_SET, 0x80808000);
 
 	clk_writel(cksys_base + CK_CFG_12_CLR, 0x80808080);
 	clk_writel(cksys_base + CK_CFG_12_SET, 0x80808080);
