@@ -21,11 +21,7 @@
 #include "clk-mtk.h"
 #include "clk-gate.h"
 #include "clk-mux.h"
-/* Camera power-domain state is not ported yet; keep these gates untouched. */
-static unsigned int cam_if_on(void)
-{
-	return 0;
-}
+#include "clk-mt6785-pg.h"
 
 #include <dt-bindings/clock/mt6785-clk.h>
 
@@ -1015,7 +1011,7 @@ static const char * const i2s5_m_ck_parents[] __initconst = {
 };
 
 
-static const struct mtk_mux top_muxes[] __initconst = {
+static const struct mtk_mux top_muxes[] = {
 #if MT_CCF_BRINGUP
 	/* CLK_CFG_0 */
 	MUX_CLR_SET_UPD_FLAGS(TOP_MUX_AXI, "axi_sel", axi_parents,
