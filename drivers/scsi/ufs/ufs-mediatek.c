@@ -787,6 +787,7 @@ static int ufs_mtk_pre_pwr_change(struct ufs_hba *hba,
 	if (ret) {
 		pr_info("%s: failed to determine capabilities\n",
 			__func__);
+		return ret;
 	}
 
 	if (host->hw_ver.major >= 3) {
