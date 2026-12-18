@@ -79,40 +79,34 @@ static bool ufs_mtk_is_broken_vcc(struct ufs_hba *hba)
 	return !!(host->caps & UFS_MTK_CAP_BROKEN_VCC);
 }
 
-static void ufs_mtk_cfg_unipro_cg(struct ufs_hba *hba, bool enable)
+static int ufs_mtk_cfg_unipro_cg(struct ufs_hba *hba, bool enable)
 {
-	u32 tmp;
+	const u32 gates = BIT(RX_SYMBOL_CLK_GATE_EN) | BIT(SYS_CLK_GATE_EN) |
+			  BIT(TX_CLK_GATE_EN);
+	u32 power, debug;
+	int ret;
+
+	ret = ufshcd_dme_get(hba, UIC_ARG_MIB(VS_SAVEPOWERCONTROL), &power);
+	if (ret)
+		return ret;
+
+	ret = ufshcd_dme_get(hba, UIC_ARG_MIB(VS_DEBUGCLOCKENABLE), &debug);
+	if (ret)
+		return ret;
 
 	if (enable) {
-		ufshcd_dme_get(hba,
-			       UIC_ARG_MIB(VS_SAVEPOWERCONTROL), &tmp);
-		tmp = tmp |
-		      (1 << RX_SYMBOL_CLK_GATE_EN) |
-		      (1 << SYS_CLK_GATE_EN) |
-		      (1 << TX_CLK_GATE_EN);
-		ufshcd_dme_set(hba,
-			       UIC_ARG_MIB(VS_SAVEPOWERCONTROL), tmp);
-
-		ufshcd_dme_get(hba,
-			       UIC_ARG_MIB(VS_DEBUGCLOCKENABLE), &tmp);
-		tmp = tmp & ~(1 << TX_SYMBOL_CLK_REQ_FORCE);
-		ufshcd_dme_set(hba,
-			       UIC_ARG_MIB(VS_DEBUGCLOCKENABLE), tmp);
+		power |= gates;
+		debug &= ~BIT(TX_SYMBOL_CLK_REQ_FORCE);
 	} else {
-		ufshcd_dme_get(hba,
-			       UIC_ARG_MIB(VS_SAVEPOWERCONTROL), &tmp);
-		tmp = tmp & ~((1 << RX_SYMBOL_CLK_GATE_EN) |
-			      (1 << SYS_CLK_GATE_EN) |
-			      (1 << TX_CLK_GATE_EN));
-		ufshcd_dme_set(hba,
-			       UIC_ARG_MIB(VS_SAVEPOWERCONTROL), tmp);
-
-		ufshcd_dme_get(hba,
-			       UIC_ARG_MIB(VS_DEBUGCLOCKENABLE), &tmp);
-		tmp = tmp | (1 << TX_SYMBOL_CLK_REQ_FORCE);
-		ufshcd_dme_set(hba,
-			       UIC_ARG_MIB(VS_DEBUGCLOCKENABLE), tmp);
+		power &= ~gates;
+		debug |= BIT(TX_SYMBOL_CLK_REQ_FORCE);
 	}
+
+	ret = ufshcd_dme_set(hba, UIC_ARG_MIB(VS_SAVEPOWERCONTROL), power);
+	if (ret)
+		return ret;
+
+	return ufshcd_dme_set(hba, UIC_ARG_MIB(VS_DEBUGCLOCKENABLE), debug);
 }
 
 static void ufs_mtk_crypto_enable(struct ufs_hba *hba)
@@ -180,7 +174,8 @@ static int ufs_mtk_hce_enable_notify(struct ufs_hba *hba,
 			ufs_mtk_host_reset(hba);
 		}
 
-		if (hba->caps & UFSHCD_CAP_CRYPTO)
+		if (IS_ENABLED(CONFIG_SCSI_UFS_CRYPTO) &&
+		    (hba->caps & UFSHCD_CAP_CRYPTO))
 			ufs_mtk_crypto_enable(hba);
 
 		if (host->caps & UFS_MTK_CAP_DISABLE_AH8) {
@@ -242,6 +237,9 @@ static int ufs_mtk_setup_ref_clk(struct ufs_hba *hba, bool on)
 	struct arm_smccc_res res;
 	ktime_t timeout, time_checked;
 	u32 value;
+
+	if (host->caps & UFS_MTK_CAP_EXTERNAL_REFCLK)
+		return 0;
 
 	if (host->ref_clk_enabled == on)
 		return 0;
@@ -569,6 +567,14 @@ static void ufs_mtk_init_host_caps(struct ufs_hba *hba)
 	struct ufs_mtk_host *host = ufshcd_get_variant(hba);
 	struct device_node *np = hba->dev->of_node;
 
+	/*
+	 * MT6785 uses the external CLK_BUF_UFS oscillator buffer. Leave it
+	 * in its boot state until we have a clock buffer provider. The
+	 * MT8183 REFCLK_REQUEST handshake times out on this controller.
+	 */
+	if (of_machine_is_compatible("mediatek,MT6785"))
+		host->caps |= UFS_MTK_CAP_EXTERNAL_REFCLK;
+
 	if (of_property_read_bool(np, "mediatek,ufs-boost-crypt"))
 		ufs_mtk_init_boost_crypt(hba);
 
@@ -725,8 +731,9 @@ static int ufs_mtk_init(struct ufs_hba *hba)
 	/* Enable clock-gating */
 	hba->caps |= UFSHCD_CAP_CLK_GATING;
 
-	/* Enable inline encryption */
-	hba->caps |= UFSHCD_CAP_CRYPTO;
+	/* Only advertise hardware encryption when the UFS core can use it. */
+	if (IS_ENABLED(CONFIG_SCSI_UFS_CRYPTO))
+		hba->caps |= UFSHCD_CAP_CRYPTO;
 
 	/* Enable WriteBooster */
 	hba->caps |= UFSHCD_CAP_WB_EN;
@@ -785,6 +792,7 @@ static int ufs_mtk_pre_pwr_change(struct ufs_hba *hba,
 	if (ret) {
 		pr_info("%s: failed to determine capabilities\n",
 			__func__);
+		return ret;
 	}
 
 	if (host->hw_ver.major >= 3) {
@@ -889,8 +897,12 @@ static void ufs_mtk_setup_clk_gating(struct ufs_hba *hba)
 
 static int ufs_mtk_post_link(struct ufs_hba *hba)
 {
-	/* enable unipro clock gating feature */
-	ufs_mtk_cfg_unipro_cg(hba, true);
+	int ret;
+
+	/* Clock gating is optional once the link is up. */
+	ret = ufs_mtk_cfg_unipro_cg(hba, true);
+	if (ret)
+		dev_warn(hba->dev, "UniPro clock gating setup failed: %d\n", ret);
 
 	/* will be configured during probe hba */
 	if (ufshcd_is_auto_hibern8_supported(hba))

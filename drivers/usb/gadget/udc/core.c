@@ -8,6 +8,7 @@
 
 #include <linux/kernel.h>
 #include <linux/module.h>
+#include <linux/of.h>
 #include <linux/device.h>
 #include <linux/list.h>
 #include <linux/err.h>
@@ -1377,7 +1378,9 @@ EXPORT_SYMBOL_GPL(usb_initialize_gadget);
  */
 int usb_add_gadget(struct usb_gadget *gadget)
 {
+	struct device		*parent = gadget->dev.parent;
 	struct usb_udc		*udc;
+	const char		*name;
 	int			ret = -ENOMEM;
 
 	udc = kzalloc(sizeof(*udc), GFP_KERNEL);
@@ -1388,9 +1391,13 @@ int usb_add_gadget(struct usb_gadget *gadget)
 	udc->dev.release = usb_udc_release;
 	udc->dev.class = udc_class;
 	udc->dev.groups = usb_udc_attr_groups;
-	udc->dev.parent = gadget->dev.parent;
-	ret = dev_set_name(&udc->dev, "%s",
-			kobject_name(&gadget->dev.parent->kobj));
+	udc->dev.parent = parent;
+	name = kobject_name(&parent->kobj);
+	/* Begonia's Android configfs scripts bind to the vendor UDC name. */
+	if (parent->of_node && of_machine_is_compatible("mediatek,MT6785") &&
+	    of_device_is_compatible(parent->of_node, "mediatek,mt6785-mtu3"))
+		name = "musb-hdrc";
+	ret = dev_set_name(&udc->dev, "%s", name);
 	if (ret)
 		goto err_put_udc;
 

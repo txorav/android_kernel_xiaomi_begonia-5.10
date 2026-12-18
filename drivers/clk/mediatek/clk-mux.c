@@ -55,7 +55,8 @@ static int mtk_clk_mux_is_enabled(struct clk_hw *hw)
 	struct mtk_clk_mux *mux = to_mtk_clk_mux(hw);
 	u32 val;
 
-	regmap_read(mux->regmap, mux->data->mux_ofs, &val);
+	if (regmap_read(mux->regmap, mux->data->mux_ofs, &val))
+		return 0;
 
 	return (val & BIT(mux->data->gate_shift)) == 0;
 }
@@ -66,7 +67,10 @@ static u8 mtk_clk_mux_get_parent(struct clk_hw *hw)
 	u32 mask = GENMASK(mux->data->mux_width - 1, 0);
 	u32 val;
 
-	regmap_read(mux->regmap, mux->data->mux_ofs, &val);
+	/* An out-of-range index leaves the parent unresolved. */
+	if (regmap_read(mux->regmap, mux->data->mux_ofs, &val))
+		return mux->data->num_parents;
+
 	val = (val >> mux->data->mux_shift) & mask;
 
 	return val;
@@ -77,56 +81,60 @@ static int mtk_clk_mux_set_parent_lock(struct clk_hw *hw, u8 index)
 	struct mtk_clk_mux *mux = to_mtk_clk_mux(hw);
 	u32 mask = GENMASK(mux->data->mux_width - 1, 0);
 	unsigned long flags = 0;
+	int ret;
 
 	if (mux->lock)
 		spin_lock_irqsave(mux->lock, flags);
 	else
 		__acquire(mux->lock);
 
-	regmap_update_bits(mux->regmap, mux->data->mux_ofs, mask,
-		index << mux->data->mux_shift);
+	ret = regmap_update_bits(mux->regmap, mux->data->mux_ofs,
+				 mask << mux->data->mux_shift,
+				 (u32)index << mux->data->mux_shift);
 
 	if (mux->lock)
 		spin_unlock_irqrestore(mux->lock, flags);
 	else
 		__release(mux->lock);
 
-	return 0;
+	return ret;
 }
 
 static int mtk_clk_mux_set_parent_setclr_lock(struct clk_hw *hw, u8 index)
 {
 	struct mtk_clk_mux *mux = to_mtk_clk_mux(hw);
 	u32 mask = GENMASK(mux->data->mux_width - 1, 0);
-	u32 val, orig;
+	u32 val = (u32)index << mux->data->mux_shift;
+	u32 orig;
 	unsigned long flags = 0;
+	int ret;
+
+	mask <<= mux->data->mux_shift;
 
 	if (mux->lock)
 		spin_lock_irqsave(mux->lock, flags);
 	else
 		__acquire(mux->lock);
 
-	regmap_read(mux->regmap, mux->data->mux_ofs, &orig);
-	val = (orig & ~(mask << mux->data->mux_shift))
-			| (index << mux->data->mux_shift);
+	ret = regmap_read(mux->regmap, mux->data->mux_ofs, &orig);
+	if (ret || (orig & mask) == val)
+		goto out;
 
-	if (val != orig) {
-		regmap_write(mux->regmap, mux->data->clr_ofs,
-				mask << mux->data->mux_shift);
-		regmap_write(mux->regmap, mux->data->set_ofs,
-				index << mux->data->mux_shift);
+	ret = regmap_write(mux->regmap, mux->data->clr_ofs, mask);
+	if (ret)
+		goto out;
 
-		if (mux->data->upd_shift >= 0)
-			regmap_write(mux->regmap, mux->data->upd_ofs,
-					BIT(mux->data->upd_shift));
-	}
-
+	ret = regmap_write(mux->regmap, mux->data->set_ofs, val);
+	if (!ret && mux->data->upd_shift >= 0)
+		ret = regmap_write(mux->regmap, mux->data->upd_ofs,
+				   BIT(mux->data->upd_shift));
+out:
 	if (mux->lock)
 		spin_unlock_irqrestore(mux->lock, flags);
 	else
 		__release(mux->lock);
 
-	return 0;
+	return ret;
 }
 
 const struct clk_ops mtk_mux_ops = {

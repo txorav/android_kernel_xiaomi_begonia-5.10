@@ -20,7 +20,8 @@ static int mtk_cg_bit_is_cleared(struct clk_hw *hw)
 	struct mtk_clk_gate *cg = to_mtk_clk_gate(hw);
 	u32 val;
 
-	regmap_read(cg->regmap, cg->sta_ofs, &val);
+	if (regmap_read(cg->regmap, cg->sta_ofs, &val))
+		return 0;
 
 	val &= BIT(cg->bit);
 
@@ -32,48 +33,47 @@ static int mtk_cg_bit_is_set(struct clk_hw *hw)
 	struct mtk_clk_gate *cg = to_mtk_clk_gate(hw);
 	u32 val;
 
-	regmap_read(cg->regmap, cg->sta_ofs, &val);
+	if (regmap_read(cg->regmap, cg->sta_ofs, &val))
+		return 0;
 
 	val &= BIT(cg->bit);
 
 	return val != 0;
 }
 
-static void mtk_cg_set_bit(struct clk_hw *hw)
+static int mtk_cg_set_bit(struct clk_hw *hw)
 {
 	struct mtk_clk_gate *cg = to_mtk_clk_gate(hw);
 
-	regmap_write(cg->regmap, cg->set_ofs, BIT(cg->bit));
+	return regmap_write(cg->regmap, cg->set_ofs, BIT(cg->bit));
 }
 
-static void mtk_cg_clr_bit(struct clk_hw *hw)
+static int mtk_cg_clr_bit(struct clk_hw *hw)
 {
 	struct mtk_clk_gate *cg = to_mtk_clk_gate(hw);
 
-	regmap_write(cg->regmap, cg->clr_ofs, BIT(cg->bit));
+	return regmap_write(cg->regmap, cg->clr_ofs, BIT(cg->bit));
 }
 
-static void mtk_cg_set_bit_no_setclr(struct clk_hw *hw)
+static int mtk_cg_set_bit_no_setclr(struct clk_hw *hw)
 {
 	struct mtk_clk_gate *cg = to_mtk_clk_gate(hw);
 	u32 cgbit = BIT(cg->bit);
 
-	regmap_update_bits(cg->regmap, cg->sta_ofs, cgbit, cgbit);
+	return regmap_update_bits(cg->regmap, cg->sta_ofs, cgbit, cgbit);
 }
 
-static void mtk_cg_clr_bit_no_setclr(struct clk_hw *hw)
+static int mtk_cg_clr_bit_no_setclr(struct clk_hw *hw)
 {
 	struct mtk_clk_gate *cg = to_mtk_clk_gate(hw);
 	u32 cgbit = BIT(cg->bit);
 
-	regmap_update_bits(cg->regmap, cg->sta_ofs, cgbit, 0);
+	return regmap_update_bits(cg->regmap, cg->sta_ofs, cgbit, 0);
 }
 
 static int mtk_cg_enable(struct clk_hw *hw)
 {
-	mtk_cg_clr_bit(hw);
-
-	return 0;
+	return mtk_cg_clr_bit(hw);
 }
 
 static void mtk_cg_disable(struct clk_hw *hw)
@@ -83,9 +83,7 @@ static void mtk_cg_disable(struct clk_hw *hw)
 
 static int mtk_cg_enable_inv(struct clk_hw *hw)
 {
-	mtk_cg_set_bit(hw);
-
-	return 0;
+	return mtk_cg_set_bit(hw);
 }
 
 static void mtk_cg_disable_inv(struct clk_hw *hw)
@@ -95,9 +93,7 @@ static void mtk_cg_disable_inv(struct clk_hw *hw)
 
 static int mtk_cg_enable_no_setclr(struct clk_hw *hw)
 {
-	mtk_cg_clr_bit_no_setclr(hw);
-
-	return 0;
+	return mtk_cg_clr_bit_no_setclr(hw);
 }
 
 static void mtk_cg_disable_no_setclr(struct clk_hw *hw)
@@ -107,9 +103,7 @@ static void mtk_cg_disable_no_setclr(struct clk_hw *hw)
 
 static int mtk_cg_enable_inv_no_setclr(struct clk_hw *hw)
 {
-	mtk_cg_set_bit_no_setclr(hw);
-
-	return 0;
+	return mtk_cg_set_bit_no_setclr(hw);
 }
 
 static void mtk_cg_disable_inv_no_setclr(struct clk_hw *hw)

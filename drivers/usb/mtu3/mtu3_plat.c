@@ -195,10 +195,11 @@ vusb33_err:
 
 static void ssusb_rscs_exit(struct ssusb_mtk *ssusb)
 {
-	ssusb_clks_disable(ssusb);
-	regulator_disable(ssusb->vusb33);
+	/* PHY shutdown still accesses registers clocked by the controller. */
 	ssusb_phy_power_off(ssusb);
 	ssusb_phy_exit(ssusb);
+	ssusb_clks_disable(ssusb);
+	regulator_disable(ssusb->vusb33);
 }
 
 static void ssusb_ip_sw_reset(struct ssusb_mtk *ssusb)
@@ -215,6 +216,30 @@ static void ssusb_ip_sw_reset(struct ssusb_mtk *ssusb)
 	 * host only mode
 	 */
 	mtu3_setbits(ssusb->ippc_base, U3D_SSUSB_IP_PW_CTRL2, SSUSB_IP_DEV_PDN);
+}
+
+static int ssusb_map_ippc(struct platform_device *pdev, struct ssusb_mtk *ssusb)
+{
+	struct resource *mac, *ippc;
+
+	/* The MT6785 vendor DT places IPPC inside the device MAC window. */
+	ippc = platform_get_resource_byname(pdev, IORESOURCE_MEM, "ippc");
+	if (!ippc)
+		return -EINVAL;
+
+	if (of_device_is_compatible(pdev->dev.of_node, "mediatek,mt6785-mtu3")) {
+		mac = platform_get_resource_byname(pdev, IORESOURCE_MEM, "mac");
+		if (mac && resource_contains(mac, ippc)) {
+			ssusb->mac_base = devm_ioremap_resource(&pdev->dev, mac);
+			if (IS_ERR(ssusb->mac_base))
+				return PTR_ERR(ssusb->mac_base);
+			ssusb->ippc_base = ssusb->mac_base + (ippc->start - mac->start);
+			return 0;
+		}
+	}
+
+	ssusb->ippc_base = devm_ioremap_resource(&pdev->dev, ippc);
+	return PTR_ERR_OR_ZERO(ssusb->ippc_base);
 }
 
 static int get_ssusb_rscs(struct platform_device *pdev, struct ssusb_mtk *ssusb)
@@ -268,11 +293,15 @@ static int get_ssusb_rscs(struct platform_device *pdev, struct ssusb_mtk *ssusb)
 		}
 	}
 
-	ssusb->ippc_base = devm_platform_ioremap_resource_byname(pdev, "ippc");
-	if (IS_ERR(ssusb->ippc_base))
-		return PTR_ERR(ssusb->ippc_base);
+	ret = ssusb_map_ippc(pdev, ssusb);
+	if (ret)
+		return ret;
 
-	ssusb->dr_mode = usb_get_dr_mode(dev);
+	/* Gadget-only builds must not wait for host VBUS or an OTG switch. */
+	if (IS_ENABLED(CONFIG_USB_MTU3_GADGET))
+		ssusb->dr_mode = USB_DR_MODE_PERIPHERAL;
+	else
+		ssusb->dr_mode = usb_get_dr_mode(dev);
 	if (ssusb->dr_mode == USB_DR_MODE_UNKNOWN)
 		ssusb->dr_mode = USB_DR_MODE_OTG;
 
@@ -379,8 +408,6 @@ static int mtu3_probe(struct platform_device *pdev)
 
 	if (IS_ENABLED(CONFIG_USB_MTU3_HOST))
 		ssusb->dr_mode = USB_DR_MODE_HOST;
-	else if (IS_ENABLED(CONFIG_USB_MTU3_GADGET))
-		ssusb->dr_mode = USB_DR_MODE_PERIPHERAL;
 
 	/* default as host */
 	ssusb->is_host = !(ssusb->dr_mode == USB_DR_MODE_PERIPHERAL);

@@ -228,7 +228,8 @@ void __iomem *apu_mdla_base;
 #define INFRA_CG0 0x03aff900/*[25:23][21][19:15][13:11][8]*/
 /*#define INFRA_CG0 0x03af8100 [25:23][21][19:15][i2c][8]*/
 #define INFRA_CG1 0x0a040806/*[27][25][18][11][2][1]*/
-#define INFRA_CG2 0x00000881/*[11][7:6adb_reboot][4atf][0]*/
+/* Preserve the bootloader's UniPro SCK (bit 11) until UFS takes over. */
+#define INFRA_CG2 (BIT(7) | BIT(0))
 #define INFRA_CG3 0x080001c7/*[27][2:0], [8:6]*/
 
 #define CAMSYS_CG 0x3FD5
@@ -472,14 +473,14 @@ static const struct mtk_fixed_factor top_divs[] __initconst = {
 		1),
 };
 
-static const char * const axi_parents[] __initconst = {
+static const char * const axi_parents[] = {
 	"clk26m",
 	"mainpll_d2_d4",
 	"mainpll_d7",
 	"osc_d4"
 };
 
-static const char * const mm_parents[] __initconst = {
+static const char * const mm_parents[] = {
 	"clk26m",
 	"adsppll_d5",
 	"mmpll_d7",
@@ -488,7 +489,7 @@ static const char * const mm_parents[] __initconst = {
 	"tvdpll_mainpll_d2_ck"
 };
 
-static const char * const scp_parents[] __initconst = {
+static const char * const scp_parents[] = {
 	"clk26m",
 	"mainpll_d2_d2",
 	"mainpll_d2_d4",
@@ -499,7 +500,7 @@ static const char * const scp_parents[] __initconst = {
 	"osc2_d3"
 };
 
-static const char * const img_parents[] __initconst = {
+static const char * const img_parents[] = {
 	"clk26m",
 	"mainpll_d2",
 	"mmpll_d6",
@@ -532,7 +533,7 @@ static const char * const dpe_parents[] __initconst = {
 	"mainpll_d2_d2"
 };
 
-static const char * const cam_parents[] __initconst = {
+static const char * const cam_parents[] = {
 	"clk26m",
 	"mainpll_d2",
 	"mmpll_d6",
@@ -558,7 +559,7 @@ static const char * const ccu_parents[] __initconst = {
 	"univpll_d3_d2"
 };
 
-static const char * const dsp_parents[] __initconst = {
+static const char * const dsp_parents[] = {
 	"clk26m",
 	"univpll_d3_d8",
 	"univpll_d3_d4",
@@ -577,7 +578,7 @@ static const char * const dsp_parents[] __initconst = {
 	"apupll_ck"
 };
 
-static const char * const dsp1_parents[] __initconst = {
+static const char * const dsp1_parents[] = {
 	"clk26m",
 	"univpll_d3_d8",
 	"univpll_d3_d4",
@@ -596,7 +597,7 @@ static const char * const dsp1_parents[] __initconst = {
 	"apupll_ck"
 };
 
-static const char * const dsp2_parents[] __initconst = {
+static const char * const dsp2_parents[] = {
 	"clk26m",
 	"univpll_d3_d8",
 	"univpll_d3_d4",
@@ -634,7 +635,7 @@ static const char * const dsp3_parents[] __initconst = {
 	"mmpll_d4"
 };
 
-static const char * const ipu_if_parents[] __initconst = {
+static const char * const ipu_if_parents[] = {
 	"clk26m",
 	"univpll_d3_d8",
 	"univpll_d3_d4",
@@ -653,7 +654,7 @@ static const char * const ipu_if_parents[] __initconst = {
 	"apupll_ck"
 };
 
-static const char * const mfg_parents[] __initconst = {
+static const char * const mfg_parents[] = {
 	"clk26m",
 	"mfgpll_ck",
 	"univpll_d3",
@@ -667,7 +668,7 @@ static const char * const f52m_mfg_parents[] __initconst = {
 	"univpll_d3_d8"
 };
 
-static const char * const camtg_parents[] __initconst = {
+static const char * const camtg_parents[] = {
 	"clk26m",
 	"univpll_192m_d8",
 	"univpll_d3_d8",
@@ -678,7 +679,7 @@ static const char * const camtg_parents[] __initconst = {
 	"univpll_192m_d32"
 };
 
-static const char * const camtg2_parents[] __initconst = {
+static const char * const camtg2_parents[] = {
 	"clk26m",
 	"univpll_192m_d8",
 	"univpll_d3_d8",
@@ -689,7 +690,7 @@ static const char * const camtg2_parents[] __initconst = {
 	"univpll_192m_d32"
 };
 
-static const char * const camtg3_parents[] __initconst = {
+static const char * const camtg3_parents[] = {
 	"clk26m",
 	"univpll_192m_d8",
 	"univpll_d3_d8",
@@ -700,7 +701,7 @@ static const char * const camtg3_parents[] __initconst = {
 	"univpll_192m_d32"
 };
 
-static const char * const camtg4_parents[] __initconst = {
+static const char * const camtg4_parents[] = {
 	"clk26m",
 	"univpll_192m_d8",
 	"univpll_d3_d8",
@@ -711,7 +712,7 @@ static const char * const camtg4_parents[] __initconst = {
 	"univpll_192m_d32"
 };
 
-static const char * const camtg5_parents[] __initconst = {
+static const char * const camtg5_parents[] = {
 	"clk26m",
 	"univpll_192m_d8",
 	"univpll_d3_d8",
@@ -722,25 +723,25 @@ static const char * const camtg5_parents[] __initconst = {
 	"univpll_192m_d32"
 };
 
-static const char * const uart_parents[] __initconst = {
+static const char * const uart_parents[] = {
 	"clk26m",
 	"univpll_d3_d8"
 };
 
-static const char * const spi_parents[] __initconst = {
+static const char * const spi_parents[] = {
 	"clk26m",
 	"mainpll_d5_d2",
 	"mainpll_d3_d4",
 	"msdcpll_d4"
 };
 
-static const char * const msdc50_hclk_parents[] __initconst = {
+static const char * const msdc50_hclk_parents[] = {
 	"clk26m",
 	"mainpll_d2_d2",
 	"mainpll_d3_d2"
 };
 
-static const char * const msdc50_0_parents[] __initconst = {
+static const char * const msdc50_0_parents[] = {
 	"clk26m",
 	"msdcpll_ck",
 	"msdcpll_d2",
@@ -749,7 +750,7 @@ static const char * const msdc50_0_parents[] __initconst = {
 	"univpll_d2_d2"
 };
 
-static const char * const msdc30_1_parents[] __initconst = {
+static const char * const msdc30_1_parents[] = {
 	"clk26m",
 	"univpll_d3_d2",
 	"mainpll_d3_d2",
@@ -757,21 +758,21 @@ static const char * const msdc30_1_parents[] __initconst = {
 	"msdcpll_d2"
 };
 
-static const char * const audio_parents[] __initconst = {
+static const char * const audio_parents[] = {
 	"clk26m",
 	"mainpll_d5_d4",
 	"mainpll_d7_d4",
 	"mainpll_d2_d16"
 };
 
-static const char * const aud_intbus_parents[] __initconst = {
+static const char * const aud_intbus_parents[] = {
 	"clk26m",
 	"mainpll_d2_d4",
 	"mainpll_d7_d2"
 };
 
 
-static const char * const fpwrap_ulposc_parents[] __initconst = {
+static const char * const fpwrap_ulposc_parents[] = {
 	"osc_d10",
 	"clk26m",
 	"osc_d4",
@@ -779,13 +780,13 @@ static const char * const fpwrap_ulposc_parents[] __initconst = {
 	"osc_d16"
 };
 
-static const char * const atb_parents[] __initconst = {
+static const char * const atb_parents[] = {
 	"clk26m",
 	"mainpll_d2_d2",
 	"mainpll_d5"
 };
 
-static const char * const sspm_parents[] __initconst = {
+static const char * const sspm_parents[] = {
 	"clk26m",
 	"univpll_d2_d4",
 	"mainpll_d2_d2",
@@ -793,7 +794,7 @@ static const char * const sspm_parents[] __initconst = {
 	"mainpll_d3"
 };
 
-static const char * const dpi0_parents[] __initconst = {
+static const char * const dpi0_parents[] = {
 	"clk26m",
 	"tvdpll_d2",
 	"tvdpll_d4",
@@ -806,7 +807,7 @@ static const char * const scam_parents[] __initconst = {
 	"mainpll_d5_d2"
 };
 
-static const char * const disppwm_parents[] __initconst = {
+static const char * const disppwm_parents[] = {
 	"clk26m",
 	"univpll_d3_d4",
 	"osc_d2",
@@ -814,7 +815,7 @@ static const char * const disppwm_parents[] __initconst = {
 	"osc_d16"
 };
 
-static const char * const usb_top_parents[] __initconst = {
+static const char * const usb_top_parents[] = {
 	"clk26m",
 	"univpll_d5_d4",
 	"univpll_d3_d4",
@@ -822,68 +823,68 @@ static const char * const usb_top_parents[] __initconst = {
 };
 
 
-static const char * const ssusb_top_xhci_parents[] __initconst = {
+static const char * const ssusb_top_xhci_parents[] = {
 	"clk26m",
 	"univpll_d5_d4",
 	"univpll_d3_d4",
 	"univpll_d5_d2"
 };
 
-static const char * const spm_parents[] __initconst = {
+static const char * const spm_parents[] = {
 	"clk26m",
 	"osc_d8",
 	"mainpll_d2_d8"
 };
 
-static const char * const i2c_parents[] __initconst = {
+static const char * const i2c_parents[] = {
 	"clk26m",
 	"mainpll_d2_d8",
 	"univpll_d5_d2"
 };
 
-static const char * const seninf_parents[] __initconst = {
+static const char * const seninf_parents[] = {
 	"clk26m",
 	"univpll_d7",
 	"univpll_d3_d2",
 	"univpll_d2_d2"
 };
 
-static const char * const seninf1_parents[] __initconst = {
+static const char * const seninf1_parents[] = {
 	"clk26m",
 	"univpll_d7",
 	"univpll_d3_d2",
 	"univpll_d2_d2"
 };
 
-static const char * const seninf2_parents[] __initconst = {
+static const char * const seninf2_parents[] = {
 	"clk26m",
 	"univpll_d7",
 	"univpll_d3_d2",
 	"univpll_d2_d2"
 };
 
-static const char * const dxcc_parents[] __initconst = {
+static const char * const dxcc_parents[] = {
 	"clk26m",
 	"mainpll_d2_d2",
 	"mainpll_d2_d4",
 	"mainpll_d2_d8"
 };
 
-static const char * const aud_eng1_parents[] __initconst = {
+static const char * const aud_eng1_parents[] = {
 	"clk26m",
 	"apll1_d2",
 	"apll1_d4",
 	"apll1_d8"
 };
 
-static const char * const aud_eng2_parents[] __initconst = {
+static const char * const aud_eng2_parents[] = {
 	"clk26m",
 	"apll2_d2",
 	"apll2_d4",
 	"apll2_d8"
 };
 
-static const char * const faes_ufsfde_parents[] __initconst = {
+static const char * const faes_ufsfde_parents[] = {
 	"clk26m",
 	"mainpll_d2",
 	"mainpll_d2_d2",
@@ -892,24 +893,24 @@ static const char * const faes_ufsfde_parents[] __initconst = {
 	"univpll_d3"
 };
 
-static const char * const fufs_parents[] __initconst = {
+static const char * const fufs_parents[] = {
 	"clk26m",
 	"mainpll_d2_d4",
 	"mainpll_d2_d8",
 	"mainpll_d2_d16"
 };
 
-static const char * const aud_1_parents[] __initconst = {
+static const char * const aud_1_parents[] = {
 	"clk26m",
 	"apll1_ck"
 };
 
-static const char * const aud_2_parents[] __initconst = {
+static const char * const aud_2_parents[] = {
 	"clk26m",
 	"apll2_ck"
 };
 
-static const char * const adsp_parents[] __initconst = {
+static const char * const adsp_parents[] = {
 	"clk26m",
 	"mainpll_d3",
 	"univpll_d2_d4",
@@ -919,7 +920,7 @@ static const char * const adsp_parents[] __initconst = {
 	"adsppll_d6"
 };
 
-static const char * const dpmaif_parents[] __initconst = {
+static const char * const dpmaif_parents[] = {
 	"clk26m",
 	"univpll_d2_d4",
 	"mainpll_d3",
@@ -928,7 +929,7 @@ static const char * const dpmaif_parents[] __initconst = {
 	"univpll_d3"
 };
 
-static const char * const venc_parents[] __initconst = {
+static const char * const venc_parents[] = {
 	"clk26m",
 	"mmpll_d7",
 	"mainpll_d3",
@@ -945,7 +946,7 @@ static const char * const venc_parents[] __initconst = {
 
 };
 
-static const char * const vdec_parents[] __initconst = {
+static const char * const vdec_parents[] = {
 	"clk26m",
 	"univpll_d2_d4",
 	"mainpll_d3",
@@ -959,19 +960,19 @@ static const char * const vdec_parents[] __initconst = {
 	"univpll_192m_d2"
 };
 
-static const char * const camtm_parents[] __initconst = {
+static const char * const camtm_parents[] = {
 	"clk26m",
 	"univpll_d7",
 	"univpll_d3_d2",
 	"univpll_d2_d2"
 };
 
-static const char * const pwm_parents[] __initconst = {
+static const char * const pwm_parents[] = {
 	"clk26m",
 	"univpll_d2_d8"
 };
 
-static const char * const audio_h_parents[] __initconst = {
+static const char * const audio_h_parents[] = {
 	"clk26m",
 	"univpll_d7",
 	"apll1_ck",
@@ -1011,6 +1012,7 @@ static const char * const i2s5_m_ck_parents[] __initconst = {
 };
 
 
+/* Runtime clock operations keep pointers to these mux descriptors. */
 static const struct mtk_mux top_muxes[] = {
 #if MT_CCF_BRINGUP
 	/* CLK_CFG_0 */
@@ -1572,9 +1574,10 @@ static const struct mtk_composite top_audmuxes[] __initconst = {
 static int mtk_cg_bit_is_cleared(struct clk_hw *hw)
 {
 	struct mtk_clk_gate *cg = to_mtk_clk_gate(hw);
-	u32 val = 0;
+	u32 val;
 
-	regmap_read(cg->regmap, cg->sta_ofs, &val);
+	if (regmap_read(cg->regmap, cg->sta_ofs, &val))
+		return 0;
 
 	val &= BIT(cg->bit);
 
@@ -1584,34 +1587,34 @@ static int mtk_cg_bit_is_cleared(struct clk_hw *hw)
 static int mtk_cg_bit_is_set(struct clk_hw *hw)
 {
 	struct mtk_clk_gate *cg = to_mtk_clk_gate(hw);
-	u32 val = 0;
+	u32 val;
 
-	regmap_read(cg->regmap, cg->sta_ofs, &val);
+	if (regmap_read(cg->regmap, cg->sta_ofs, &val))
+		return 0;
 
 	val &= BIT(cg->bit);
 
 	return val != 0;
 }
 
-static void mtk_cg_set_bit(struct clk_hw *hw)
+static int mtk_cg_set_bit(struct clk_hw *hw)
 {
 	struct mtk_clk_gate *cg = to_mtk_clk_gate(hw);
 
-	regmap_update_bits(cg->regmap, cg->sta_ofs, BIT(cg->bit), BIT(cg->bit));
+	return regmap_update_bits(cg->regmap, cg->sta_ofs, BIT(cg->bit),
+				  BIT(cg->bit));
 }
 
-static void mtk_cg_clr_bit(struct clk_hw *hw)
+static int mtk_cg_clr_bit(struct clk_hw *hw)
 {
 	struct mtk_clk_gate *cg = to_mtk_clk_gate(hw);
 
-	regmap_update_bits(cg->regmap, cg->sta_ofs, BIT(cg->bit), 0);
+	return regmap_update_bits(cg->regmap, cg->sta_ofs, BIT(cg->bit), 0);
 }
 
 static int mtk_cg_enable(struct clk_hw *hw)
 {
-	mtk_cg_clr_bit(hw);
-
-	return 0;
+	return mtk_cg_clr_bit(hw);
 }
 
 static int mtk_cg_enable_check(struct clk_hw *hw)
@@ -1619,7 +1622,7 @@ static int mtk_cg_enable_check(struct clk_hw *hw)
 	unsigned int cam_mux_pdn = clk_readl(CLK_CFG_1) >> TOPCK_CAM_PDN;
 
 	if ((!cam_mux_pdn) && cam_if_on())
-		mtk_cg_clr_bit(hw);
+		return mtk_cg_clr_bit(hw);
 
 	return 0;
 }
@@ -1655,9 +1658,7 @@ static void mtk_cg_disable_check(struct clk_hw *hw)
 
 static int mtk_cg_enable_inv(struct clk_hw *hw)
 {
-	mtk_cg_set_bit(hw);
-
-	return 0;
+	return mtk_cg_set_bit(hw);
 }
 
 static void mtk_cg_disable_inv(struct clk_hw *hw)
@@ -1673,13 +1674,13 @@ static void mtk_cg_disable_inv_dummy(struct clk_hw *hw)
 
 static int mtk_cg_enable_dump(struct clk_hw *hw)
 {
-	mtk_cg_clr_bit(hw);
+	int ret = mtk_cg_clr_bit(hw);
 
 	/*if (!strcmp(__clk_get_name(hw->clk), "mm_mdp_tdshp"))*/
 	pr_notice("%s: %s (%08x)\r\n", __func__,
 		__clk_get_name(hw->clk), clk_readl(MM_CG_CON0));
 
-	return 0;
+	return ret;
 }
 
 static void mtk_cg_disable_dump(struct clk_hw *hw)
@@ -3133,19 +3134,46 @@ static const struct mtk_gate apu_vcore_clks[] __initconst = {
 #endif
 };
 
+static struct clk_onecell_data * __init
+mt6785_clk_alloc(struct device_node *node, unsigned int count, void __iomem **base)
+{
+	struct clk_onecell_data *data;
+
+	*base = of_iomap(node, 0);
+	if (!*base) {
+		pr_err("%pOF: failed to map clock registers\n", node);
+		return NULL;
+	}
+
+	data = mtk_alloc_clk_data(count);
+	if (!data) {
+		pr_err("%pOF: failed to allocate clock data\n", node);
+		iounmap(*base);
+	}
+	return data;
+}
+
+static void __init mt6785_clk_add_provider(struct device_node *node,
+					   struct clk_onecell_data *data)
+{
+	int ret;
+
+	ret = of_clk_add_provider(node, of_clk_src_onecell_get, data);
+	if (ret) {
+		pr_err("%pOF: failed to register clock provider: %d\n", node, ret);
+		kfree(data->clks);
+		kfree(data);
+	}
+}
+
 static void __init mtk_topckgen_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, TOP_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-
-	clk_data = mtk_alloc_clk_data(TOP_NR_CLK);
 
 	mtk_clk_register_fixed_clks(fixed_clks,
 		ARRAY_SIZE(fixed_clks), clk_data);
@@ -3155,13 +3183,7 @@ static void __init mtk_topckgen_init(struct device_node *node)
 		ARRAY_SIZE(top_muxes), node, &mt6785_clk_lock, clk_data);
 	mtk_clk_register_composites(top_audmuxes, ARRAY_SIZE(top_audmuxes),
 		base, &mt6785_clk_lock, clk_data);
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	cksys_base = base;
 
 	/* Need Confirm */
@@ -3193,17 +3215,19 @@ static void __init mtk_topckgen_init(struct device_node *node)
 	clk_writel(cksys_base + CK_CFG_7_CLR, 0x80800080);/*sspm*/
 	clk_writel(cksys_base + CK_CFG_7_SET, 0x80800080);
 
-	clk_writel(cksys_base + CK_CFG_8_CLR, 0x00808080);/*spm*/
-	clk_writel(cksys_base + CK_CFG_8_SET, 0x00808080);
+	/* Leave USB, xHCI and SPM in their bootloader states. */
+	clk_writel(cksys_base + CK_CFG_8_CLR, BIT(7));
+	clk_writel(cksys_base + CK_CFG_8_SET, BIT(7));
 
 	clk_writel(cksys_base + CK_CFG_9_CLR, 0x80808080);
 	clk_writel(cksys_base + CK_CFG_9_SET, 0x80808080);
 
-	clk_writel(cksys_base + CK_CFG_10_CLR, 0x80808080);
-	clk_writel(cksys_base + CK_CFG_10_SET, 0x80808000);/*dxcc*/
+	/* Do not gate the UFS encryption or UniPro parent clocks at handoff. */
+	clk_writel(cksys_base + CK_CFG_10_CLR, 0x00808080);
+	clk_writel(cksys_base + CK_CFG_10_SET, 0x00808000);/*dxcc*/
 
-	clk_writel(cksys_base + CK_CFG_11_CLR, 0x80808080);
-	clk_writel(cksys_base + CK_CFG_11_SET, 0x80808080);
+	clk_writel(cksys_base + CK_CFG_11_CLR, 0x80808000);
+	clk_writel(cksys_base + CK_CFG_11_SET, 0x80808000);
 
 	clk_writel(cksys_base + CK_CFG_12_CLR, 0x80808080);
 	clk_writel(cksys_base + CK_CFG_12_SET, 0x80808080);
@@ -3218,26 +3242,15 @@ static void __init mtk_infracfg_ao_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, INFRACFG_AO_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-
-	clk_data = mtk_alloc_clk_data(INFRACFG_AO_NR_CLK);
 
 	mtk_clk_register_gates(node, infra_clks,
 		ARRAY_SIZE(infra_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	infracfg_base = base;
 	/* Need Confirm */
 	clk_writel(INFRA_TOPAXI_SI0_CTL, clk_readl(INFRA_TOPAXI_SI0_CTL) | 0x2);
@@ -3448,27 +3461,16 @@ static void __init mtk_apmixedsys_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, APMIXED_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-
-	clk_data = mtk_alloc_clk_data(APMIXED_NR_CLK);
 
 	/* FIXME: add code for APMIXEDSYS */
 	mtk_clk_register_plls(node, plls, ARRAY_SIZE(plls), clk_data);
 	mtk_clk_register_gates(node, apmixed_clks,
 		ARRAY_SIZE(apmixed_clks), clk_data);
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	apmixed_base = base;
 	/* ARMPLL4, MPLL, CCIPLL, EMIPLL, MAINPLL */
 	/*clk_writel(AP_PLL_CON3, clk_readl(AP_PLL_CON3) & 0xee2b8ae2);*/
@@ -3536,26 +3538,15 @@ static void __init mtk_audio_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, AUDIO_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-
-	clk_data = mtk_alloc_clk_data(AUDIO_NR_CLK);
 
 	mtk_clk_register_gates(node, audio_clks,
 		ARRAY_SIZE(audio_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	audio_base = base;
 
 #if MT_CCF_BRINGUP
@@ -3570,24 +3561,14 @@ static void __init mtk_camsys_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, CAMSYS_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-	clk_data = mtk_alloc_clk_data(CAMSYS_NR_CLK);
 
 	mtk_clk_register_gates(node, cam_clks, ARRAY_SIZE(cam_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	cam_base = base;
 
 #if MT_CCF_BRINGUP
@@ -3600,24 +3581,14 @@ static void __init mtk_imgsys_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, IMG_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-	clk_data = mtk_alloc_clk_data(IMG_NR_CLK);
 
 	mtk_clk_register_gates(node, img_clks, ARRAY_SIZE(img_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	img_base = base;
 
 #if MT_CCF_BRINGUP
@@ -3630,26 +3601,15 @@ static void __init mtk_mfg_cfg_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, MFGCFG_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-
-	clk_data = mtk_alloc_clk_data(MFGCFG_NR_CLK);
 
 	mtk_clk_register_gates(node, mfg_cfg_clks,
 		ARRAY_SIZE(mfg_cfg_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	mfgcfg_base = base;
 
 #if MT_CCF_BRINGUP
@@ -3663,24 +3623,14 @@ static void __init mtk_mmsys_config_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, MMSYS_CONFIG_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-	clk_data = mtk_alloc_clk_data(MMSYS_CONFIG_NR_CLK);
 
 	mtk_clk_register_gates(node, mm_clks, ARRAY_SIZE(mm_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	mmsys_config_base = base;
 #if MT_CCF_BRINGUP
 	/*clk_writel(MM_CG_CLR0, MM_CG0);*/
@@ -3695,25 +3645,15 @@ static void __init mtk_vdec_top_global_con_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, VDEC_GCON_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-	clk_data = mtk_alloc_clk_data(VDEC_GCON_NR_CLK);
 
 	mtk_clk_register_gates(node, vdec_clks,
 		ARRAY_SIZE(vdec_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	vdec_gcon_base = base;
 
 #if MT_CCF_BRINGUP
@@ -3728,25 +3668,15 @@ static void __init mtk_venc_global_con_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, VENC_GCON_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-	clk_data = mtk_alloc_clk_data(VENC_GCON_NR_CLK);
 
 	mtk_clk_register_gates(node, venc_global_con_clks,
 		ARRAY_SIZE(venc_global_con_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	venc_gcon_base = base;
 
 #if MT_CCF_BRINGUP
@@ -3760,25 +3690,15 @@ static void __init mtk_apu_conn_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, APU_CONN_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-	clk_data = mtk_alloc_clk_data(APU_CONN_NR_CLK);
 
 	mtk_clk_register_gates(node, apu_conn_clks,
 		ARRAY_SIZE(apu_conn_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	apu_conn_base = base;
 
 #if MT_CCF_BRINGUP
@@ -3791,25 +3711,15 @@ static void __init mtk_apu0_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, APU0_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-	clk_data = mtk_alloc_clk_data(APU0_NR_CLK);
 
 	mtk_clk_register_gates(node, apu0_clks,
 		ARRAY_SIZE(apu0_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	apu0_base = base;
 
 #if MT_CCF_BRINGUP
@@ -3822,25 +3732,15 @@ static void __init mtk_apu1_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, APU1_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-	clk_data = mtk_alloc_clk_data(APU1_NR_CLK);
 
 	mtk_clk_register_gates(node, apu1_clks,
 		ARRAY_SIZE(apu1_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	apu1_base = base;
 
 #if MT_CCF_BRINGUP
@@ -3853,25 +3753,15 @@ static void __init mtk_apu_vcore_init(struct device_node *node)
 {
 	struct clk_onecell_data *clk_data;
 	void __iomem *base;
-	int r;
 
-	base = of_iomap(node, 0);
-	if (!base) {
-		pr_notice("%s(): ioremap failed\n", __func__);
+	clk_data = mt6785_clk_alloc(node, APU_VCORE_NR_CLK, &base);
+	if (!clk_data)
 		return;
-	}
-	clk_data = mtk_alloc_clk_data(APU_VCORE_NR_CLK);
 
 	mtk_clk_register_gates(node, apu_vcore_clks,
 		ARRAY_SIZE(apu_vcore_clks), clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
-
-	if (r) {
-		pr_notice("%s(): could not register clock provider: %d\n",
-			__func__, r);
-		kfree(clk_data);
-	}
+	mt6785_clk_add_provider(node, clk_data);
 	apu_vcore_base = base;
 
 #if MT_CCF_BRINGUP

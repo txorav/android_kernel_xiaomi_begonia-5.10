@@ -363,6 +363,14 @@ static struct phy *mtk_phy_xlate(struct device *dev,
 	return drv->phys[args->args[0]]->phy;
 }
 
+static void mtk_usb_phy_pm_release(void *data)
+{
+	struct device *dev = data;
+
+	pm_runtime_put_sync(dev);
+	pm_runtime_disable(dev);
+}
+
 static int mtk_usb_phy_probe(struct platform_device *pdev)
 {
 	int retval, i;
@@ -408,10 +416,16 @@ static int mtk_usb_phy_probe(struct platform_device *pdev)
 		return retval;
 
 	pm_runtime_enable(dev);
-	retval = pm_runtime_get_sync(dev);
-	if (retval < 0)
-		goto err1;
-	pm_runtime_forbid(dev);
+	retval = pm_runtime_resume_and_get(dev);
+	if (retval < 0) {
+		pm_runtime_disable(dev);
+		return retval;
+	}
+
+	/* Hold one reference until the provider and its PHYs are released. */
+	retval = devm_add_action_or_reset(dev, mtk_usb_phy_pm_release, dev);
+	if (retval)
+		return retval;
 
 	for (i = 0; i < mtkphy->phycfg->num_phys; i++) {
 		struct mtk_phy_instance *instance = mtkphy->phys[i];
@@ -419,10 +433,8 @@ static int mtk_usb_phy_probe(struct platform_device *pdev)
 		struct phy *phy;
 
 		instance = devm_kzalloc(dev, sizeof(*instance), GFP_KERNEL);
-		if (!instance) {
-			retval = -ENOMEM;
-			goto err2;
-		}
+		if (!instance)
+			return -ENOMEM;
 
 		instance->port_base = mtkphy->phy_base
 			+ mtkphy->phycfg->phys[i].reg_offset;
@@ -431,13 +443,14 @@ static int mtk_usb_phy_probe(struct platform_device *pdev)
 		if (IS_ERR(phy)) {
 			dev_info(dev, "Failed to create usb2_phy \"%s\"\n",
 				name);
-			retval = PTR_ERR(phy);
-			goto err2;
+			return PTR_ERR(phy);
 		}
 		instance->phy = phy;
 		instance->phycfg = &mtkphy->phycfg->phys[i];
 		instance->phy_drv = mtkphy;
-		instance->phycfg->usb_phy_inst_init(instance);
+		retval = instance->phycfg->usb_phy_inst_init(instance);
+		if (retval)
+			return retval;
 		mtkphy->phys[i] = instance;
 		phy_set_drvdata(instance->phy, instance);
 	}
@@ -446,29 +459,11 @@ static int mtk_usb_phy_probe(struct platform_device *pdev)
 			mtk_phy_xlate);
 
 	return PTR_ERR_OR_ZERO(provider);
-
-err2:
-	pm_runtime_allow(dev);
-err1:
-	pm_runtime_put_sync(dev);
-	pm_runtime_disable(dev);
-	mtkcfg->usb_drv_exit(pdev, mtkphy);
-
-	return retval;
-}
-
-static int mtk_usb_phy_remove(struct platform_device *pdev)
-{
-/*	pm_runtime_put_sync(&pdev->dev);*/
-/*	pm_runtime_disable(&pdev->dev);*/
-
-	return 0;
 }
 
 
 static struct platform_driver mtk_usb_phy_driver = {
 	.probe = mtk_usb_phy_probe,
-	.remove = mtk_usb_phy_remove,
 	.driver = {
 		.name = DRIVER_NAME,
 		.of_match_table = mtk_phy_of_match,

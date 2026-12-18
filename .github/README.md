@@ -12,7 +12,7 @@ Goal: boot Android on a 5.10 kernel. This is a learning project, and help is ver
 
 ## What does not work, or is untested
 
-- The MT6785 clock and USB PHY ports are in the tree. The Stage39 USB peripheral probe change still needs a fresh device trace.
+- The captured MT6785 tree requests OTG while the appended tree requests peripheral mode. Gadget-only builds now skip the unused extcon and host resources for both trees. USB enumeration still needs a fresh device test.
 - Display, touch, audio, GPU, modem, Wi-Fi, and charging remain unverified.
 
 ## Known issues / help wanted
@@ -27,20 +27,38 @@ Goal: boot Android on a 5.10 kernel. This is a learning project, and help is ver
 
 There is no UART, so progress is read through RAM that survives a warm reset. The bootloader reserves a ramoops region and passes it on the kernel command line (`ramoops.mem_address=0x4d010000`, size `0xe0000`).
 
-- `arch/arm64/kernel/head.S`: writes a marker and boot-register snapshot into that region before the MMU is on.
-- `arch/arm64/kernel/setup.c`: a tiny console keeps the last 4000 bytes of kernel log, copies them into the region on panic and every 2 s, and dumps UFS device and driver state. The boot-time device-tree fixup preserves the UFS clock properties, removes the unusable UFS supply properties, and removes the MTU3 extcon dependency in peripheral mode.
-- `init/main.c`, `kernel/panic.c`: progress markers and a hook into the panic path.
+- Stage40 leaves the reserved region to ramoops. The older raw markers and periodic console copies overwrote records throughout the region.
+- `arch/arm64/kernel/setup.c`: the boot-time device-tree fixup preserves the UFS clock properties, removes the unusable UFS supply properties, and removes the MTU3 extcon dependency in peripheral mode.
 - `kernel/printk/printk.c`: `/dev/kmsg` rate limit disabled (otherwise init's messages are dropped).
 - `drivers/base/dd.c`: `#define DEBUG` (very noisy).
 - `drivers/scsi/ufs/ufs-mediatek.c`: also matches the vendor compatible `mediatek,ufshci`, plus debug prints.
 
-After a crash, boot recovery (hold **Vol+**; **Vol-** is fastboot) and read `/sys/fs/pstore/console-ramoops`.
-Use only warm resets: a power-off or fastboot route loses the RAM contents.
+## Checking a boot attempt
+
+The workspace's `cycle.sh` delegates to `scripts/begonia-cycle.sh`. This **flashes the supplied ZIP and reboots**. It expects OrangeFox, a Begonia boot image with a 2048-byte header page and an AnyKernel package containing `Image.gz-dtb`. It saves the existing pstore before installation and verifies the kernel payload by SHA-256 before rebooting.
+
+Leave Android running if it opens. The script checks `sys.boot_completed` and compares `/proc/version` with the packaged kernel. If stuck, warm-reset into OrangeFox with Power and Vol+. A power-off or fastboot route can lose the RAM contents.
+
+To check archived records offline without a device, run
+
+    python3 scripts/begonia-pstore.py KERNEL.zip BEFORE_DIRECTORY AFTER_DIRECTORY
+
+Use the attempt's `before` and `pstore` directories under `boot-attempt-logs`. The checker compares all console slots by content, including `console-ramoops-2`. Exit 3 means no changed console with a single matching build banner was found. A changed matching record identifies the build but cannot prove a particular attempt or a successful Android boot.
 
 ## Build (Arch Linux, LLVM)
 
     make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 begonia_stage39_defconfig
+    make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 begonia_userdata.config
+    make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 begonia_bpf.config
+    make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 begonia_dma.config
     make -j4 O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image.gz
+
+The userdata fragment adds support for the encrypted `/data` entries in `fstab.mt6785`, including AES-XTS, AES-CTS, inline encryption with a software fallback, quotas and fs-verity.
+It supplies `androidboot.hardware=mt6785` so first-stage init can select that fstab even when the bootloader leaves the packaged device tree without `/firmware/android/hardware`. The kernel retains the bootloader arguments.
+It also enables FUSE for emulated storage and dm-verity forward error correction for AVB partitions whose descriptors request it.
+The BPF fragment enables the `bpf()` syscall, bpffs, the arm64 JIT, cgroup accounting hooks and packet filters for Android. Stage41's `bpf()` stub returns `ENOSYS`.
+The DMA fragment enables a low-memory zone for coherent 32-bit DMA allocations on devices with RAM above 4 GiB. It leaves the bootloader's `swiotlb=noforce` setting intact.
+All three fragments still need device testing. Skip them to reproduce the Stage39/41 configuration.
 
 Stage39 used Clang and LLD 23.1.5 and an external Begonia DTB appended to `Image.gz`. The commands above build the kernel payload before DTB appending and packaging. Use a Begonia kernel-only installer and preserve the existing boot ramdisk.
 The boot image header must keep its original kernel address (`0x40080000`).

@@ -85,10 +85,10 @@ static bool usb_enable_clock(struct mtk_phy_drv *u3phy, bool enable)
 	return true;
 }
 
-static void u3phywrite32(void __iomem *addr, int offset, int mask, int value)
+static void u3phywrite32(void __iomem *addr, int offset, u32 mask, u32 value)
 {
-	int cur_value;
-	int new_value;
+	u32 cur_value;
+	u32 new_value;
 
 	cur_value = readl(addr);
 	new_value = (cur_value & (~mask)) | ((value << offset) & mask);
@@ -376,56 +376,35 @@ reg_done:
 #define VAL_MAX_WIDTH_3	0x7
 static void usb_phy_tuning(struct mtk_phy_instance *instance)
 {
-	s32 u2_vrt_ref, u2_term_ref, u2_enhance;
-	struct device_node *of_node;
+	struct mtk_phy_tuning *tuning = &instance->phy_tuning;
+	struct device_node *node;
 
-	if (!instance->phy_tuning.inited) {
-		instance->phy_tuning.u2_vrt_ref = 6;
-		instance->phy_tuning.u2_term_ref = 6;
-		instance->phy_tuning.u2_enhance = 1;
-		of_node = of_find_compatible_node(NULL, NULL,
-			instance->phycfg->tuning_node_name);
-		if (of_node) {
-			/* value won't be updated if property not being found */
-			of_property_read_u32(of_node, "u2_vrt_ref",
-				(u32 *) &instance->phy_tuning.u2_vrt_ref);
-			of_property_read_u32(of_node, "u2_term_ref",
-				(u32 *) &instance->phy_tuning.u2_term_ref);
-			of_property_read_u32(of_node, "u2_enhance",
-				(u32 *) &instance->phy_tuning.u2_enhance);
-			phy_printk(K_INFO, "%s u2_vrt_ref:%d, u2_term_ref:%d, u2_enhance:%d\n",
-					__func__, instance->phy_tuning.u2_vrt_ref,
-					instance->phy_tuning.u2_term_ref, instance->phy_tuning.u2_enhance);
+	if (!tuning->inited) {
+		tuning->u2_vrt_ref = 6;
+		tuning->u2_term_ref = 6;
+		tuning->u2_enhance = 1;
+		node = of_get_compatible_child(instance->phy_drv->dev->of_node,
+					       instance->phycfg->tuning_node_name);
+		if (node) {
+			of_property_read_s32(node, "u2_vrt_ref", &tuning->u2_vrt_ref);
+			of_property_read_s32(node, "u2_term_ref", &tuning->u2_term_ref);
+			of_property_read_s32(node, "u2_enhance", &tuning->u2_enhance);
+			of_node_put(node);
 		}
-		instance->phy_tuning.inited = true;
+		tuning->inited = true;
 	}
-	u2_vrt_ref = instance->phy_tuning.u2_vrt_ref;
-	u2_term_ref = instance->phy_tuning.u2_term_ref;
-	u2_enhance = instance->phy_tuning.u2_enhance;
 
-	if (u2_vrt_ref != -1) {
-		if (u2_vrt_ref <= VAL_MAX_WIDTH_3) {
-			u3phywrite32(U3D_USBPHYACR1,
-				RG_USB20_VRT_VREF_SEL_OFST,
-				RG_USB20_VRT_VREF_SEL, u2_vrt_ref);
-		}
-	}
-	if (u2_term_ref != -1) {
-		if (u2_term_ref <= VAL_MAX_WIDTH_3) {
-			u3phywrite32(U3D_USBPHYACR1,
-				RG_USB20_TERM_VREF_SEL_OFST,
-				RG_USB20_TERM_VREF_SEL, u2_term_ref);
-		}
-	}
-	if (u2_enhance != -1) {
-		if (u2_enhance <= VAL_MAX_WIDTH_2) {
-			u3phywrite32(U3D_USBPHYACR6,
-				RG_USB20_PHY_REV_6_OFST,
-				RG_USB20_PHY_REV_6, u2_enhance);
-		}
-	}
+	/* Leave the field alone for the -1 sentinel or an invalid value. */
+	if (tuning->u2_vrt_ref >= 0 && tuning->u2_vrt_ref <= VAL_MAX_WIDTH_3)
+		u3phywrite32(U3D_USBPHYACR1, RG_USB20_VRT_VREF_SEL_OFST,
+			     RG_USB20_VRT_VREF_SEL, tuning->u2_vrt_ref);
+	if (tuning->u2_term_ref >= 0 && tuning->u2_term_ref <= VAL_MAX_WIDTH_3)
+		u3phywrite32(U3D_USBPHYACR1, RG_USB20_TERM_VREF_SEL_OFST,
+			     RG_USB20_TERM_VREF_SEL, tuning->u2_term_ref);
+	if (tuning->u2_enhance >= 0 && tuning->u2_enhance <= VAL_MAX_WIDTH_2)
+		u3phywrite32(U3D_USBPHYACR6, RG_USB20_PHY_REV_6_OFST,
+			     RG_USB20_PHY_REV_6, tuning->u2_enhance);
 }
-
 
 static void phy_recover(struct mtk_phy_instance *instance)
 {
@@ -979,9 +958,9 @@ static int mtk_phy_drv_init(struct platform_device *pdev,
 		return -EINVAL;
 
 	mtkphy->phy_base = devm_ioremap(dev, res->start, resource_size(res));
-	if (IS_ERR(mtkphy->phy_base)) {
+	if (!mtkphy->phy_base) {
 		dev_info(dev, "failed to remap phy regs\n");
-		return PTR_ERR(mtkphy->phy_base);
+		return -ENOMEM;
 	}
 
 	res = platform_get_resource_byname(pdev, IORESOURCE_MEM, "ippc");
@@ -989,9 +968,9 @@ static int mtk_phy_drv_init(struct platform_device *pdev,
 		return -EINVAL;
 
 	mtkphy->ippc_base = devm_ioremap(dev, res->start, resource_size(res));
-	if (IS_ERR(mtkphy->ippc_base)) {
+	if (!mtkphy->ippc_base) {
 		dev_info(dev, "failed to remap ippc_base regs\n");
-		return PTR_ERR(mtkphy->ippc_base);
+		return -ENOMEM;
 	}
 
 	mtkphy->clk = devm_clk_get(dev, "ref_clk");
@@ -1004,14 +983,6 @@ static int mtk_phy_drv_init(struct platform_device *pdev,
 	}
 
 	return ret;
-}
-
-static int mtk_phy_drv_exit(struct platform_device *pdev,
-	struct mtk_phy_drv *mtkphy)
-{
-	if (!IS_ERR_OR_NULL(mtkphy->clk))
-		clk_disable_unprepare(mtkphy->clk);
-	return 0;
 }
 
 static int phy_inst_init(struct mtk_phy_instance *instance)
@@ -1091,7 +1062,6 @@ static const struct mtk_usbphy_config ssusb_phy_config = {
 	.num_phys		= 1,
 	.version		= MT_PHY_V2,
 	.usb_drv_init = mtk_phy_drv_init,
-	.usb_drv_exit = mtk_phy_drv_exit,
 };
 
 const struct of_device_id mtk_phy_of_match[] = {
